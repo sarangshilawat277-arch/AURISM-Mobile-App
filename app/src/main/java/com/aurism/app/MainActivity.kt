@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -33,6 +34,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AURISMDashboard() {
     var selectedTimeframe by remember { mutableStateOf("15m") }
+    var chartMode by remember { mutableStateOf("AURISM") }
     var refreshMessage by remember { mutableStateOf("Data provider not connected") }
     val timeframes = listOf("1m", "5m", "15m", "1H", "4H", "1D")
 
@@ -50,7 +52,7 @@ fun AURISMDashboard() {
                         Text("ICT DAY TRADING ASSISTANT", color = Muted, fontSize = 10.sp, letterSpacing = 1.4.sp)
                     }
                     Button(
-                        onClick = { refreshMessage = "Refresh requested · connect a data provider to load prices" },
+                        onClick = { refreshMessage = "Refresh requested · live data is not connected yet" },
                         colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = White),
                         shape = RoundedCornerShape(12.dp)
                     ) {
@@ -66,41 +68,70 @@ fun AURISMDashboard() {
             ) {
                 Text("Market overview", color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("XAUUSD  ·  GOLD", color = Muted, fontSize = 12.sp)
                         Text("Market feed not connected", color = White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        Text("No live price is displayed until a permitted market-data source is configured.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                        Text("Live prices will appear only after a permitted data source is configured.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
                         Text(refreshMessage, color = ElectricBlue, fontSize = 11.sp)
                     }
                 }
 
-                Text("Chart timeframe", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    timeframes.forEach { timeframe ->
-                        val selected = selectedTimeframe == timeframe
+                Text("Chart workspace", color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("AURISM", "TradingView").forEach { mode ->
+                        val selected = chartMode == mode
                         Surface(
                             color = if (selected) ElectricBlue else Panel,
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).clickable { selectedTimeframe = timeframe }
+                            modifier = Modifier.weight(1f).clickable { chartMode = mode }
                         ) {
-                            Text(
-                                timeframe,
-                                color = White,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(vertical = 11.dp),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
+                            Text(mode, color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center)
                         }
                     }
                 }
-                Text("Selected: $selectedTimeframe · Chart will load when data is connected", color = Muted, fontSize = 11.sp)
 
-                Text("ICT workspace", color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(if (chartMode == "AURISM") "AURISM custom chart" else "TradingView chart",
+                            color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (chartMode == "AURISM")
+                                "Native chart workspace planned with ICT overlays and AURISM styling."
+                            else
+                                "TradingView-style chart view planned, subject to permitted embed or library access.",
+                            color = Muted, fontSize = 12.sp, lineHeight = 18.sp
+                        )
+                        Surface(color = Navy, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth().padding(vertical = 30.dp, horizontal = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Chart preview unavailable", color = White, fontWeight = FontWeight.SemiBold)
+                                Text("Waiting for an approved chart library and live market-data feed. No sample prices are shown.",
+                                    color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 16.sp)
+                            }
+                        }
+                    }
+                }
+
+                Text("Timeframe", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    timeframes.forEach { timeframe ->
+                        val selected = selectedTimeframe == timeframe
+                        Surface(color = if (selected) ElectricBlue else Panel, shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f).clickable { selectedTimeframe = timeframe }) {
+                            Text(timeframe, color = White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = 11.dp), textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+                Text("Selected: $selectedTimeframe", color = Muted, fontSize = 11.sp)
+
+                Text("ICT workspace", color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 IctTile("Market structure", "BOS · CHoCH / MSS · displacement", "Awaiting chart data")
                 IctTile("Liquidity", "Previous highs/lows · equal highs/lows", "Awaiting chart data")
                 IctTile("Trade setup", "Context · confirmation · risk review", "No setup evaluated")
-                Text("Educational decision-support only · No trade execution", color = Muted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp))
+                Text("Educational analysis prototype · No trade execution", color = Muted, fontSize = 11.sp,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp))
             }
         }
     }
