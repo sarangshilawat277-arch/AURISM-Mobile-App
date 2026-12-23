@@ -3,12 +3,13 @@ package com.aurism.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,6 +32,10 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun AURISMDashboard() {
+    var selectedTimeframe by remember { mutableStateOf("15m") }
+    var refreshMessage by remember { mutableStateOf("Data provider not connected") }
+    val timeframes = listOf("1m", "5m", "15m", "1H", "4H", "1D")
+
     Surface(Modifier.fillMaxSize(), color = Navy) {
         Scaffold(
             containerColor = Navy,
@@ -45,7 +50,7 @@ fun AURISMDashboard() {
                         Text("ICT DAY TRADING ASSISTANT", color = Muted, fontSize = 10.sp, letterSpacing = 1.4.sp)
                     }
                     Button(
-                        onClick = { },
+                        onClick = { refreshMessage = "Refresh requested · connect a data provider to load prices" },
                         colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = White),
                         shape = RoundedCornerShape(12.dp)
                     ) {
@@ -61,19 +66,40 @@ fun AURISMDashboard() {
             ) {
                 Text("Market overview", color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(18.dp)) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("XAUUSD  ·  GOLD", color = Muted, fontSize = 12.sp)
-                        Spacer(Modifier.height(10.dp))
                         Text("Market feed not connected", color = White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(6.dp))
-                        Text("Live prices and charts will appear after a permitted data source is configured.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                        Text("No live price is displayed until a permitted market-data source is configured.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                        Text(refreshMessage, color = ElectricBlue, fontSize = 11.sp)
                     }
                 }
+
+                Text("Chart timeframe", color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    timeframes.forEach { timeframe ->
+                        val selected = selectedTimeframe == timeframe
+                        Surface(
+                            color = if (selected) ElectricBlue else Panel,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f).clickable { selectedTimeframe = timeframe }
+                        ) {
+                            Text(
+                                timeframe,
+                                color = White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(vertical = 11.dp),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
+                    }
+                }
+                Text("Selected: $selectedTimeframe · Chart will load when data is connected", color = Muted, fontSize = 11.sp)
+
                 Text("ICT workspace", color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 IctTile("Market structure", "BOS · CHoCH / MSS · displacement", "Awaiting chart data")
                 IctTile("Liquidity", "Previous highs/lows · equal highs/lows", "Awaiting chart data")
                 IctTile("Trade setup", "Context · confirmation · risk review", "No setup evaluated")
-                Spacer(Modifier.height(8.dp))
                 Text("Educational decision-support only · No trade execution", color = Muted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp))
             }
         }
