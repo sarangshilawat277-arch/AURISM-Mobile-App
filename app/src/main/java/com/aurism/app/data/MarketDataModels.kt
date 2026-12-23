@@ -21,7 +21,9 @@ data class Candle(
     val high: Double,
     val low: Double,
     val close: Double,
-    val volume: Double? = null
+    val volume: Double? = null,
+    /** True only after the provider confirms this candle interval has closed. */
+    val isClosed: Boolean = false
 )
 
 data class CandleRequest(
