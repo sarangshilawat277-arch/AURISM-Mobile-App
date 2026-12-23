@@ -112,3 +112,41 @@ fun canRenderIctOverlays(snapshot: IctAnalysisSnapshot?, chartTimeframe: String)
         snapshot.availability == AnalysisAvailability.READY &&
         chartTimeframe.isNotBlank() &&
         snapshot.timeframe == chartTimeframe
+
+/**
+ * Returns a reason when an engine snapshot is unsafe to attach to a workspace.
+ * Snapshot metadata and every overlay item must belong to the requested,
+ * evaluated dataset; malformed engine output fails closed.
+ */
+fun analysisSnapshotValidationError(
+    snapshot: IctAnalysisSnapshot,
+    requestedSymbol: String,
+    requestedTimeframe: String,
+    nowEpochMillis: Long,
+    allowedFutureSkewMillis: Long = 5_000L
+): String? {
+    if (requestedSymbol.isBlank() || requestedTimeframe.isBlank()) return "Requested instrument or timeframe is blank"
+    if (!snapshot.symbol.equals(requestedSymbol, ignoreCase = true) ||
+        !snapshot.timeframe.equals(requestedTimeframe, ignoreCase = true)
+    ) return "Snapshot symbol/timeframe mismatch"
+    if (snapshot.evaluatedAtEpochMillis <= 0L || nowEpochMillis <= 0L) return "Snapshot evaluation timestamp is invalid"
+    if (snapshot.evaluatedAtEpochMillis > nowEpochMillis &&
+        snapshot.evaluatedAtEpochMillis - nowEpochMillis > allowedFutureSkewMillis
+    ) return "Snapshot evaluation timestamp is in the future"
+    if (snapshot.structureEvents.any { event ->
+            !event.timeframe.equals(requestedTimeframe, ignoreCase = true) ||
+                event.candleCloseTimeEpochMillis <= 0L ||
+                event.candleCloseTimeEpochMillis > snapshot.evaluatedAtEpochMillis ||
+                !event.referencePrice.isFinite() ||
+                event.referencePrice <= 0.0 ||
+                (event.type == StructureEventType.BOS && !event.meetsBosEvidenceRule)
+        }
+    ) return "Snapshot contains invalid or mismatched structure evidence"
+    if (snapshot.liquidityReferences.any { reference ->
+            !reference.timeframe.equals(requestedTimeframe, ignoreCase = true) ||
+                reference.zone.lowerPrice <= 0.0 ||
+                reference.sourceDescription.isBlank()
+        }
+    ) return "Snapshot contains invalid or mismatched liquidity evidence"
+    return null
+}

@@ -111,13 +111,17 @@ class MarketWorkspaceLoader(
                     when (val analysisResult = analysisEngine.analyse(symbol, timeframe, candles)) {
                         is MarketDataResult.Success -> {
                             val snapshot = analysisResult.value
-                            if (!snapshot.symbol.equals(symbol, ignoreCase = true) ||
-                                !snapshot.timeframe.equals(timeframe, ignoreCase = true)
-                            ) {
+                            val snapshotError = analysisSnapshotValidationError(
+                                snapshot = snapshot,
+                                requestedSymbol = symbol,
+                                requestedTimeframe = timeframe,
+                                nowEpochMillis = nowMillis()
+                            )
+                            if (snapshotError != null) {
                                 state.copy(
                                     candles = candles,
                                     chartStatus = "Verified candles · ${candles.size} bars",
-                                    analysisStatus = "Analysis rejected · snapshot symbol/timeframe mismatch",
+                                    analysisStatus = "Analysis rejected · $snapshotError",
                                     chartConnectionStatus = FeedConnectionStatus.CONNECTED
                                 )
                             } else {
