@@ -13,6 +13,10 @@ data class MultiTimeframeWorkspaceState(
     val workspaces: Map<String, MarketWorkspaceState>
 ) {
     fun workspaceFor(timeframe: String): MarketWorkspaceState? = workspaces[timeframe]
+
+    /** Merges one completed request into the latest state without replacing other timeframes. */
+    fun withWorkspace(timeframe: String, workspace: MarketWorkspaceState): MultiTimeframeWorkspaceState =
+        copy(workspaces = workspaces + (timeframe to workspace))
 }
 
 class MultiTimeframeWorkspaceLoader(
