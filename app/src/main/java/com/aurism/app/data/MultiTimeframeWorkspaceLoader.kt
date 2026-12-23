@@ -18,6 +18,26 @@ data class MultiTimeframeWorkspaceState(
 class MultiTimeframeWorkspaceLoader(
     private val workspaceLoader: MarketWorkspaceLoader
 ) {
+    /**
+     * Refreshes one timeframe while retaining previously loaded timeframes.
+     * A symbol change starts a fresh workspace to prevent cross-instrument data mixing.
+     */
+    suspend fun refreshOne(
+        symbol: String,
+        timeframe: String,
+        previous: MultiTimeframeWorkspaceState? = null
+    ): MultiTimeframeWorkspaceState {
+        require(symbol.isNotBlank()) { "Symbol is required" }
+        require(timeframe.isNotBlank()) { "Timeframe is required" }
+        val workspaces = if (previous?.symbol == symbol) {
+            previous.workspaces.toMutableMap()
+        } else {
+            linkedMapOf()
+        }
+        workspaces[timeframe] = workspaceLoader.refresh(symbol, timeframe)
+        return MultiTimeframeWorkspaceState(symbol = symbol, workspaces = workspaces)
+    }
+
     suspend fun refreshAll(
         symbol: String,
         timeframes: List<String>
