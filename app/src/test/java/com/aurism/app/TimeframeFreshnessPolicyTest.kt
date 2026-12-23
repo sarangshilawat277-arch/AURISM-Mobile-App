@@ -47,6 +47,18 @@ class TimeframeFreshnessPolicyTest {
     }
 
     @Test
+    fun timeframeNormalizationIsLocaleIndependentAndTrimsWhitespace() {
+        val originalLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale("tr", "TR"))
+            assertEquals(7_230_000L, TimeframeFreshnessPolicy.maximumAgeMillis(" 1H "))
+            assertEquals(28_830_000L, TimeframeFreshnessPolicy.maximumAgeMillis("4H"))
+        } finally {
+            Locale.setDefault(originalLocale)
+        }
+    }
+
+    @Test
     fun timeframeMatchingIsCaseInsensitive() {
         val now = 1_800_000_000_000L
         org.junit.Assert.assertTrue(TimeframeFreshnessPolicy.isFresh(now - 100_000L, now, "1H"))

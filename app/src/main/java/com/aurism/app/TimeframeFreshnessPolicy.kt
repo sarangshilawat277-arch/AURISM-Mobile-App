@@ -1,5 +1,7 @@
 package com.aurism.app
 
+import java.util.Locale
+
 /**
  * Freshness windows for the supported chart intervals.
  *
@@ -36,5 +38,5 @@ object TimeframeFreshnessPolicy {
     }
 
     fun maximumAgeMillis(timeframe: String): Long? =
-        intervalMillis[timeframe.lowercase()]?.let { it * 2 + GRACE_MILLIS }
+        intervalMillis[timeframe.trim().lowercase(Locale.ROOT)]?.let { it * 2 + GRACE_MILLIS }
 }
