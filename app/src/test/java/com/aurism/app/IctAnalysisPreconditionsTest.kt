@@ -19,7 +19,8 @@ class IctAnalysisPreconditionsTest {
             high = 2_005.0,
             low = 1_995.0,
             close = 2_002.0,
-            volume = 10.0
+            volume = 10.0,
+            isClosed = true
         )
     }
 
