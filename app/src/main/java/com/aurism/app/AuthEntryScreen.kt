@@ -31,6 +31,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -101,7 +105,12 @@ private fun AuthEntryScreen(onContinueDemo: () -> Unit) {
                         label = { Text("Password") },
                         singleLine = true,
                         trailingIcon = {
-                            TextButton(onClick = { passwordVisible = !passwordVisible }) {
+                            TextButton(
+                                onClick = { passwordVisible = !passwordVisible },
+                                modifier = Modifier.semantics {
+                                    contentDescription = if (passwordVisible) "Hide password text" else "Show password text"
+                                }
+                            ) {
                                 Text(if (passwordVisible) "Hide" else "Show", color = AuthBlue)
                             }
                         },
@@ -167,7 +176,14 @@ private fun AuthEntryScreen(onContinueDemo: () -> Unit) {
                         )
                     }
                     statusMessage?.let {
-                        Text(it, color = AuthMuted, fontSize = 11.sp, lineHeight = 16.sp, textAlign = TextAlign.Center)
+                        Text(
+                            it,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = AuthMuted,
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             }
