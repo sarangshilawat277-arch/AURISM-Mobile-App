@@ -19,6 +19,22 @@ object TimeframeFreshnessPolicy {
         "1d" to 24 * 60 * 60_000L
     )
 
+    /**
+     * Returns whether a cached candle close is recent enough to display as
+     * current chart context. Unknown intervals, invalid timestamps and future
+     * timestamps fail closed.
+     */
+    fun isFresh(
+        latestCandleTimestampMillis: Long,
+        nowEpochMillis: Long,
+        timeframe: String
+    ): Boolean {
+        val maximumAge = maximumAgeMillis(timeframe) ?: return false
+        if (latestCandleTimestampMillis <= 0L || nowEpochMillis <= 0L) return false
+        if (latestCandleTimestampMillis > nowEpochMillis) return false
+        return nowEpochMillis - latestCandleTimestampMillis <= maximumAge
+    }
+
     fun maximumAgeMillis(timeframe: String): Long? =
         intervalMillis[timeframe.lowercase()]?.let { it * 2 + GRACE_MILLIS }
 }
