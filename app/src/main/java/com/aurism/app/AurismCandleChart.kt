@@ -46,7 +46,8 @@ fun AurismCandleChart(
     candles: List<Candle>,
     modifier: Modifier = Modifier,
     maxVisibleCandles: Int = 60,
-    analysisSnapshot: IctAnalysisSnapshot? = null
+    analysisSnapshot: IctAnalysisSnapshot? = null,
+    chartTimeframe: String = analysisSnapshot?.timeframe.orEmpty()
 ) {
     require(maxVisibleCandles in 10..250) {
         "Visible candle count must be between 10 and 250"
@@ -145,7 +146,7 @@ fun AurismCandleChart(
                 }
 
                 // Draw ICT reference zones only when the supplied analysis matches this chart.
-                if (analysisSnapshot?.availability == AnalysisAvailability.READY && analysisSnapshot.timeframe.isNotBlank()) {
+                if (canRenderIctOverlays(analysisSnapshot, chartTimeframe)) {
                     val levelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         textSize = 9.dp.toPx()
                         typeface = android.graphics.Typeface.create(
