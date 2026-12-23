@@ -48,6 +48,22 @@ data class AuthFieldValidation(
         get() = emailError == null && passwordError == null
 }
 
+data class AccountCreationValidation(
+    val confirmPasswordError: String? = null
+) {
+    val isValid: Boolean
+        get() = confirmPasswordError == null
+}
+
+fun validateAccountCreationFields(password: String, confirmPassword: String): AccountCreationValidation {
+    val error = when {
+        confirmPassword.isEmpty() -> "Confirm your password"
+        confirmPassword != password -> "Passwords do not match"
+        else -> null
+    }
+    return AccountCreationValidation(confirmPasswordError = error)
+}
+
 fun validateAuthFields(email: String, password: String): AuthFieldValidation {
     val normalizedEmail = email.trim()
     val emailPattern = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")

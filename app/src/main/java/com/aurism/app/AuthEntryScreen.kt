@@ -60,6 +60,7 @@ private fun AuthEntryScreen(onContinueDemo: () -> Unit) {
     var submitted by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     val validation = validateAuthFields(email, password)
+    val accountCreationValidation = validateAccountCreationFields(password, confirmPassword)
 
     Surface(modifier = Modifier.fillMaxSize(), color = AuthNavy) {
         Column(
@@ -120,16 +121,23 @@ private fun AuthEntryScreen(onContinueDemo: () -> Unit) {
                             singleLine = true,
                             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            isError = submitted && confirmPassword != password
+                            isError = submitted && !accountCreationValidation.isValid
                         )
-                        if (submitted && confirmPassword != password) {
-                            Text("Passwords do not match.", color = Color(0xFFFF8792), fontSize = 11.sp)
+                        if (submitted && !accountCreationValidation.isValid) {
+                            Text(
+                                accountCreationValidation.confirmPasswordError.orEmpty(),
+                                color = Color(0xFFFF8792),
+                                fontSize = 11.sp
+                            )
                         }
                     }
                     Button(
                         onClick = {
                             submitted = true
-                            statusMessage = if (validation.isValid && (!isCreateAccount || (confirmPassword.isNotEmpty() && confirmPassword == password))) {
+                            statusMessage = if (
+                                validation.isValid &&
+                                (!isCreateAccount || accountCreationValidation.isValid)
+                            ) {
                                 "Email authentication is not connected yet. Your details have not been sent or saved."
                             } else null
                         },

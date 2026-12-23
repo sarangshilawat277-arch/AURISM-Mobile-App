@@ -34,4 +34,25 @@ class AuthModelsTest {
         assertFalse(result.isValid)
         assertEquals("Password must be at least 8 characters", result.passwordError)
     }
+
+    @Test
+    fun emptyPasswordConfirmationIsRejected() {
+        val result = validateAccountCreationFields("securepass123", "")
+        assertFalse(result.isValid)
+        assertEquals("Confirm your password", result.confirmPasswordError)
+    }
+
+    @Test
+    fun mismatchedPasswordConfirmationIsRejected() {
+        val result = validateAccountCreationFields("securepass123", "different123")
+        assertFalse(result.isValid)
+        assertEquals("Passwords do not match", result.confirmPasswordError)
+    }
+
+    @Test
+    fun matchingPasswordConfirmationPasses() {
+        val result = validateAccountCreationFields("securepass123", "securepass123")
+        assertEquals(true, result.isValid)
+        assertNull(result.confirmPasswordError)
+    }
 }
