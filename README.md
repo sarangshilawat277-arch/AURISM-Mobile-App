@@ -12,14 +12,18 @@ The repository contains a native Android application foundation and a Jetpack Co
 - XAUUSD market workspace with a visible refresh control
 - Timeframe selector: 1m, 5m, 15m, 1H, 4H, 1D
 - Two chart modes in the UI: native AURISM chart and a clearly marked TradingView integration placeholder
-- Native OHLC candlestick renderer that draws only candles supplied by the data layer
-- Provider-neutral market quote and candle contracts with payload validation
-- Market workspace loader that coordinates quote retrieval, candle validation and ICT analysis
+- Native OHLC candlestick renderer with visible candle count, price scale, time labels, horizontal navigation and pinch zoom
+- ICT chart overlays are gated to a READY analysis snapshot matching the currently selected chart timeframe
+- Multi-timeframe workspace coordinator retains independent state per timeframe and refreshes one selected timeframe without mixing candle sets
+- Provider-neutral market quote and candle contracts with payload and freshness validation
+- Market workspace loader coordinates quote retrieval, candle validation, feed-health status and ICT analysis
+- Bounded retry wrapper retries transient provider failures with exponential backoff and preserves cancellation
 - Explicit unavailable-provider adapter; no fabricated prices or candles are displayed
 - ICT analysis contracts and first-pass BOS, CHoCH/MSS and candidate-liquidity analysis
 - BOS evidence requires both a confirmed candle close beyond structure and displacement
 - Readiness gates for minimum history, malformed candles, future timestamps, stale data and closed-candle status
-- Unit tests for market-data validation and ICT analysis rules
+- Approximate Tokyo, London and New York FX/metal session clock, including daylight-saving-aware timezone handling and next-session display
+- Unit tests for market-data validation, workspace loading, multi-timeframe state, session-clock behavior and ICT analysis rules
 - GitHub Actions workflow for unit tests and debug APK assembly
 - No live XAUUSD data provider is connected yet
 - TradingView integration is not connected yet
@@ -39,15 +43,20 @@ The GitHub Actions workflow runs `:app:testDebugUnitTest` and then `:app:assembl
 ## Architecture
 
 - `data/MarketDataModels.kt` defines provider-neutral quote, candle, request and result contracts.
-- `data/MarketDataValidator.kt` validates incoming provider payloads.
-- `data/MarketWorkspaceLoader.kt` coordinates quote and candle requests, validation, and analysis.
+- `data/MarketDataValidator.kt` validates incoming provider payloads and quote freshness.
+- `data/MarketWorkspaceLoader.kt` coordinates quote and candle requests, validation, feed-health status and analysis.
+- `data/RetryingMarketDataRepository.kt` provides bounded retries for transient failures.
 - `data/UnavailableMarketDataRepository.kt` is the current adapter. It deliberately reports that no provider is configured.
+- `MultiTimeframeWorkspaceLoader.kt` manages independent timeframe workspaces.
+- `MarketSessionClock.kt` calculates approximate global FX/metal session context using timezone-aware rules.
 - `BasicIctAnalysisEngine.kt` contains initial rule-based structure and liquidity heuristics.
 - `IctAnalysisPreconditions.kt` and `TimeframeFreshnessPolicy.kt` gate analysis when history is insufficient, malformed, stale, future-dated or still forming.
 - `AurismCandleChart.kt` is the native Compose OHLC renderer. It does not generate sample data.
 - `IctAnalysisPanel.kt` presents analysis results or an explicit waiting state.
 
 The initial BOS evidence rule requires a candle close beyond the reference structure level and a displacement confirmation. CHoCH/MSS classification and liquidity references are first-pass heuristics; they are not guaranteed interpretations of market structure. Equal-high/low and prior-high/low references are candidate chart levels, not evidence of actual resting orders.
+
+The session clock shows approximate commonly referenced FX/metal session windows, not official exchange hours or trading signals. Local display time and daylight-saving changes are handled through timezone identifiers.
 
 ## Market data and chart integration
 
