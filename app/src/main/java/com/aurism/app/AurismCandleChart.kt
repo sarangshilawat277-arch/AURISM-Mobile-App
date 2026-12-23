@@ -27,6 +27,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aurism.app.data.Candle
@@ -70,10 +72,22 @@ fun AurismCandleChart(
     val minPrice = visibleCandles.minOfOrNull { it.low }
     val maxPrice = visibleCandles.maxOfOrNull { it.high }
     val latestClose = visibleCandles.lastOrNull()?.close
+    val overlayCount = analysisSnapshot
+        ?.takeIf { canRenderIctOverlays(it, chartTimeframe) }
+        ?.let { it.liquidityReferences.size + it.structureEvents.size } ?: 0
+    val chartDescription = if (visibleCandles.isEmpty()) {
+        "Candlestick chart for ${chartTimeframe.ifBlank { "selected timeframe" }}. Waiting for verified candle data."
+    } else {
+        "Candlestick chart for ${chartTimeframe.ifBlank { "selected timeframe" }}. " +
+            "${visibleCandles.size} candles visible. High ${formatPrice(maxPrice)}. " +
+            "Low ${formatPrice(minPrice)}. Latest close ${formatPrice(latestClose)}. " +
+            "$overlayCount verified ICT reference overlays."
+    }
 
     Box(
         modifier = modifier.fillMaxWidth().height(230.dp)
             .background(ChartBackground).padding(8.dp)
+            .semantics { contentDescription = chartDescription }
             .pointerInput(candles.size, maxVisibleCandles) {
                 detectTransformGestures { _, pan, zoomChange, _ ->
                     val nextZoom = (zoomFactor * zoomChange).coerceIn(0.4f, 4f)
