@@ -67,13 +67,13 @@ fun IctAnalysisPanel(
                     )
                 }
                 Text(
-                    text = "Waiting for verified market candles",
+                    text = "No current ${selectedTimeframe} snapshot",
                     color = AnalysisPanelAccent,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "No structure events or liquidity levels are displayed until a permitted data source supplies validated candles.",
+                    text = "Structure events and liquidity levels stay hidden until validated, closed candles are available for this timeframe.",
                     color = AnalysisPanelMuted,
                     fontSize = 12.sp,
                     lineHeight = 18.sp
@@ -93,7 +93,7 @@ fun IctAnalysisPanel(
                         fontSize = 12.sp
                     )
                 } else {
-                    displaySnapshot.structureEvents.forEach { event ->
+                    displaySnapshot.structureEvents\n                    .filter { it.timeframe == selectedTimeframe }\n                    .forEach { event ->
                         Text(
                             text = "${event.type} · ${event.direction}",
                             color = AnalysisPanelPrimary,
@@ -132,7 +132,7 @@ fun IctAnalysisPanel(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
                 )
-                displaySnapshot.liquidityReferences.forEach { level ->
+                displaySnapshot.liquidityReferences\n                    .filter { it.timeframe == selectedTimeframe }\n                    .forEach { level ->
                     val lower = formatAnalysisPrice(level.zone.lowerPrice)
                     val upper = formatAnalysisPrice(level.zone.upperPrice)
                     val range = if (level.zone.lowerPrice == level.zone.upperPrice) lower else "$lower–$upper"
@@ -142,6 +142,12 @@ fun IctAnalysisPanel(
                         fontSize = 11.sp
                     )
                 }
+                Text(
+                    text = "Liquidity levels are candidate references derived from candle structure, not confirmed resting orders.",
+                    color = AnalysisPanelMuted,
+                    fontSize = 10.sp,
+                    lineHeight = 15.sp
+                )
                 displaySnapshot.notes.forEach { note ->
                     Text(
                         text = note,
