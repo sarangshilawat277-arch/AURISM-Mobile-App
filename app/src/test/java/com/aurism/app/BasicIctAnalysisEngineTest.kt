@@ -427,4 +427,35 @@ class BasicIctAnalysisEngineTest {
         })
     }
 
+
+    @Test
+    fun keepsTwoDistinctEqualLowClustersSeparate() = runBlocking {
+        val data = series(false, false).toMutableList()
+        mapOf(
+            5 to 1_985.0,
+            10 to 1_990.0,
+            15 to 1_985.2,
+            20 to 1_990.2
+        ).forEach { (index, low) ->
+            data[index] = data[index].copy(low = low)
+        }
+        val engine = BasicIctAnalysisEngine(
+            nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L },
+            equalLevelTolerancePrice = 0.5
+        )
+
+        val result = engine.analyse("XAUUSD", "15m", data)
+
+        assertTrue(result is MarketDataResult.Success)
+        val equalLows = (result as MarketDataResult.Success).value.liquidityReferences
+            .filter { it.type == LiquidityType.EQUAL_LOWS }
+        assertEquals(2, equalLows.size)
+        assertTrue(equalLows.any {
+            it.zone.lowerPrice == 1_985.0 && it.zone.upperPrice == 1_985.2
+        })
+        assertTrue(equalLows.any {
+            it.zone.lowerPrice == 1_990.0 && it.zone.upperPrice == 1_990.2
+        })
+    }
+
 }
