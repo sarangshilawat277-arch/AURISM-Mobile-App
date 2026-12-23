@@ -50,9 +50,15 @@ object MarketDataValidator {
         require(maxAgeMillis > 0L) { "Maximum quote age must be positive" }
         require(allowedFutureSkewMillis >= 0L) { "Future clock skew cannot be negative" }
 
-        if (quote.timestampMillis > nowMillis + allowedFutureSkewMillis) {
+        // Compare differences instead of adding tolerances to the clock value;
+        // addition can overflow near the Long timestamp boundary.
+        if (quote.timestampMillis > nowMillis &&
+            quote.timestampMillis - nowMillis > allowedFutureSkewMillis
+        ) {
             add("Quote timestamp is ahead of the current time")
-        } else if (nowMillis - quote.timestampMillis > maxAgeMillis) {
+        } else if (quote.timestampMillis <= nowMillis &&
+            nowMillis - quote.timestampMillis > maxAgeMillis
+        ) {
             add("Quote is stale")
         }
     }
