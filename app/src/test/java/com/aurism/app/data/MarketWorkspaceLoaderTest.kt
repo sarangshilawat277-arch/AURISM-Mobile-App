@@ -64,7 +64,7 @@ class MarketWorkspaceLoaderTest {
         val repository = object : MarketDataRepository {
             override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> =
                 MarketDataResult.Success(
-                    MarketQuote(symbol, 2000.0, 2000.5, 2000.25, 1_700_000_000_000L, "test-fixture")
+                    MarketQuote(symbol, 2000.0, 2000.5, 2000.25, candles.last().timestampMillis, "test-fixture")
                 )
 
             override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> {
@@ -85,7 +85,7 @@ class MarketWorkspaceLoaderTest {
             }
         }
 
-        val state = MarketWorkspaceLoader(repository, engine, nowMillis = { 1_700_000_000_000L }).refresh("XAUUSD", "15m")
+        val state = MarketWorkspaceLoader(repository, engine, nowMillis = { candles.last().timestampMillis }).refresh("XAUUSD", "15m")
 
         assertEquals(candles, receivedCandles)
         assertEquals(candles, state.candles)
