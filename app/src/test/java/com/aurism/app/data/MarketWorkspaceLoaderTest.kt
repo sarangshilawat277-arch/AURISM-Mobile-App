@@ -97,6 +97,42 @@ class MarketWorkspaceLoaderTest {
     }
 
     @Test
+    fun staleAnalysisSnapshotMarksChartFeedAsStale() = runBlocking {
+        val candles = validCandles()
+        val staleSnapshot = IctAnalysisSnapshot(
+            symbol = "XAUUSD",
+            timeframe = "15m",
+            availability = AnalysisAvailability.STALE_DATA,
+            structureEvents = emptyList(),
+            liquidityReferences = emptyList(),
+            evaluatedAtEpochMillis = 1_700_000_000_000L,
+            notes = listOf("Candles are stale")
+        )
+        val repository = object : MarketDataRepository {
+            override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> =
+                MarketDataResult.Unavailable("No quote")
+
+            override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> =
+                MarketDataResult.Success(candles)
+        }
+        val engine = object : IctAnalysisEngine {
+            override suspend fun analyse(
+                symbol: String,
+                timeframe: String,
+                candles: List<Candle>
+            ): MarketDataResult<IctAnalysisSnapshot> =
+                MarketDataResult.Success(staleSnapshot)
+        }
+
+        val state = MarketWorkspaceLoader(repository, engine).refresh("XAUUSD", "15m")
+
+        assertEquals(candles, state.candles)
+        assertEquals(staleSnapshot, state.analysis)
+        assertTrue(state.chartStatus.contains("Stale candles"))
+        assertEquals(FeedConnectionStatus.STALE, state.chartConnectionStatus)
+    }
+
+    @Test
     fun invalidCandlesAreNotPassedToChartOrAnalysis() = runBlocking {
         val malformed = validCandles().toMutableList().also {
             it[12] = it[12].copy(high = it[12].low - 1.0)
