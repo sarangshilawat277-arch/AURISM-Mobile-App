@@ -62,6 +62,11 @@ fun AURISMDashboard() {
     }
     val timeframes = listOf("1m", "5m", "15m", "1H", "4H", "1D")
 
+    // Load the selected workspace once when the dashboard first opens.
+    LaunchedEffect(Unit) {
+        refreshWorkspace(selectedTimeframe)
+    }
+
     Surface(Modifier.fillMaxSize(), color = Navy) {
         Scaffold(
             containerColor = Navy,
