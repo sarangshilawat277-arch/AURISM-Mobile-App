@@ -59,6 +59,14 @@ fun AURISMDashboard() {
     }
     val multiTimeframeLoader = remember { MultiTimeframeWorkspaceLoader(workspaceLoader) }
     val refreshWorkspace: (String) -> Unit = { timeframe ->
+        // Never leave another timeframe's candles visible while the new one loads.
+        val cachedWorkspace = multiTimeframeState.workspaceFor(timeframe)
+        candles = cachedWorkspace?.candles.orEmpty()
+        analysisSnapshot = cachedWorkspace?.analysis
+        refreshMessage = cachedWorkspace?.let {
+            "${it.quoteStatus} · ${it.chartStatus} · ${it.analysisStatus}"
+        } ?: "Loading XAUUSD · $timeframe"
+
         val requestId = ++refreshRequestId
         scope.launch {
             isRefreshing = true
