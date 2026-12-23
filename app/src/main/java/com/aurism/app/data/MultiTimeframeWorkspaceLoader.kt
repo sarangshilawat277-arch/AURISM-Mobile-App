@@ -15,8 +15,16 @@ data class MultiTimeframeWorkspaceState(
     fun workspaceFor(timeframe: String): MarketWorkspaceState? = workspaces[timeframe]
 
     /** Merges one completed request into the latest state without replacing other timeframes. */
-    fun withWorkspace(timeframe: String, workspace: MarketWorkspaceState): MultiTimeframeWorkspaceState =
-        copy(workspaces = workspaces + (timeframe to workspace))
+    fun withWorkspace(timeframe: String, workspace: MarketWorkspaceState): MultiTimeframeWorkspaceState {
+        require(timeframe.isNotBlank()) { "Timeframe is required" }
+        require(workspace.symbol.equals(symbol, ignoreCase = true)) {
+            "Workspace symbol must match the multi-timeframe state"
+        }
+        require(workspace.timeframe.equals(timeframe, ignoreCase = true)) {
+            "Workspace timeframe must match the requested timeframe"
+        }
+        return copy(workspaces = workspaces + (timeframe to workspace))
+    }
 }
 
 class MultiTimeframeWorkspaceLoader(

@@ -98,6 +98,32 @@ class MultiTimeframeWorkspaceLoaderTest {
     }
 
     @Test
+    fun mergeRejectsWorkspaceFromDifferentSymbol() {
+        val state = MultiTimeframeWorkspaceState("XAUUSD", emptyMap())
+        val foreign = MarketWorkspaceState(symbol = "EURUSD", timeframe = "15m")
+
+        try {
+            state.withWorkspace("15m", foreign)
+            throw AssertionError("Expected mismatched symbol to be rejected")
+        } catch (_: IllegalArgumentException) {
+            // Expected: workspaces for different instruments must never mix.
+        }
+    }
+
+    @Test
+    fun mergeRejectsWorkspaceForDifferentTimeframe() {
+        val state = MultiTimeframeWorkspaceState("XAUUSD", emptyMap())
+        val wrongTimeframe = MarketWorkspaceState(symbol = "XAUUSD", timeframe = "5m")
+
+        try {
+            state.withWorkspace("15m", wrongTimeframe)
+            throw AssertionError("Expected mismatched timeframe to be rejected")
+        } catch (_: IllegalArgumentException) {
+            // Expected: every cache entry must match its timeframe key.
+        }
+    }
+
+    @Test
     fun refreshOneClearsPreviousSymbolWorkspaces() = runBlocking {
         val requested = mutableListOf<String>()
         val loader = MultiTimeframeWorkspaceLoader(
