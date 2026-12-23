@@ -20,4 +20,36 @@ class TimeframeFreshnessPolicyTest {
     fun rejectsUnsupportedIntervalsInsteadOfGuessing() {
         assertNull(TimeframeFreshnessPolicy.maximumAgeMillis("2m"))
     }
+    @Test
+    fun acceptsCandleWithinConfiguredFreshnessWindow() {
+        val now = 1_800_000_000_000L
+        org.junit.Assert.assertTrue(TimeframeFreshnessPolicy.isFresh(now - 120_000L, now, "1m"))
+    }
+
+    @Test
+    fun rejectsCandleOlderThanConfiguredFreshnessWindow() {
+        val now = 1_800_000_000_000L
+        org.junit.Assert.assertFalse(TimeframeFreshnessPolicy.isFresh(now - 200_000L, now, "1m"))
+    }
+
+    @Test
+    fun rejectsFutureAndInvalidTimestamps() {
+        val now = 1_800_000_000_000L
+        org.junit.Assert.assertFalse(TimeframeFreshnessPolicy.isFresh(now + 1L, now, "5m"))
+        org.junit.Assert.assertFalse(TimeframeFreshnessPolicy.isFresh(0L, now, "5m"))
+        org.junit.Assert.assertFalse(TimeframeFreshnessPolicy.isFresh(now, 0L, "5m"))
+    }
+
+    @Test
+    fun rejectsUnknownTimeframeInsteadOfGuessing() {
+        val now = 1_800_000_000_000L
+        org.junit.Assert.assertFalse(TimeframeFreshnessPolicy.isFresh(now, now, "2m"))
+    }
+
+    @Test
+    fun timeframeMatchingIsCaseInsensitive() {
+        val now = 1_800_000_000_000L
+        org.junit.Assert.assertTrue(TimeframeFreshnessPolicy.isFresh(now - 100_000L, now, "1H"))
+    }
+
 }
