@@ -44,6 +44,8 @@ class MarketWorkspaceLoaderTest {
         assertEquals(0, analysisCalls)
         assertTrue(state.chartStatus.contains("unavailable"))
         assertTrue(state.quoteStatus.contains("unavailable"))
+        assertEquals(FeedConnectionStatus.UNAVAILABLE, state.quoteConnectionStatus)
+        assertEquals(FeedConnectionStatus.UNAVAILABLE, state.chartConnectionStatus)
     }
 
     @Test
@@ -90,6 +92,8 @@ class MarketWorkspaceLoaderTest {
         assertEquals(snapshot, state.analysis)
         assertTrue(state.chartStatus.contains("Verified candles"))
         assertTrue(state.analysisStatus.contains("READY"))
+        assertEquals(FeedConnectionStatus.CONNECTED, state.quoteConnectionStatus)
+        assertEquals(FeedConnectionStatus.CONNECTED, state.chartConnectionStatus)
     }
 
     @Test
@@ -123,6 +127,7 @@ class MarketWorkspaceLoaderTest {
         assertEquals(0, analysisCalls)
         assertTrue(state.chartStatus.contains("rejected"))
         assertTrue(state.analysisStatus.contains("blocked"))
+        assertEquals(FeedConnectionStatus.INVALID, state.chartConnectionStatus)
     }
 
     @Test
@@ -156,6 +161,8 @@ class MarketWorkspaceLoaderTest {
         assertTrue(state.quoteStatus.contains("Quote is stale"))
         assertEquals(candles, state.candles)
         assertTrue(state.chartStatus.contains("Verified candles"))
+        assertEquals(FeedConnectionStatus.STALE, state.quoteConnectionStatus)
+        assertEquals(FeedConnectionStatus.CONNECTED, state.chartConnectionStatus)
     }
 
     @Test
@@ -184,6 +191,8 @@ class MarketWorkspaceLoaderTest {
         assertTrue(state.quoteStatus.contains("Quote endpoint timed out"))
         assertEquals(candles, state.candles)
         assertTrue(state.chartStatus.contains("Verified candles"))
+        assertEquals(FeedConnectionStatus.ERROR, state.quoteConnectionStatus)
+        assertEquals(FeedConnectionStatus.CONNECTED, state.chartConnectionStatus)
     }
 
     @Test
@@ -210,6 +219,7 @@ class MarketWorkspaceLoaderTest {
         assertEquals(emptyList<Candle>(), state.candles)
         assertNull(state.analysis)
         assertTrue(state.chartStatus.contains("Candle endpoint timed out"))
+        assertEquals(FeedConnectionStatus.ERROR, state.chartConnectionStatus)
     }
 
     @Test(expected = IllegalArgumentException::class)
