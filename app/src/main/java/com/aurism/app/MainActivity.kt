@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
 fun AURISMDashboard() {
     var selectedTimeframe by remember { mutableStateOf("15m") }
     var chartMode by remember { mutableStateOf("AURISM") }
+    var selectedCandleCount by remember { mutableIntStateOf(60) }
     var refreshMessage by remember { mutableStateOf("Data provider not connected") }
     var candles by remember { mutableStateOf<List<Candle>>(emptyList()) }
     var analysisSnapshot by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
@@ -148,7 +149,27 @@ fun AURISMDashboard() {
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
                         )
                         if (chartMode == "AURISM") {
-                            AurismCandleChart(candles = candles)
+                            AurismCandleChart(candles = candles, maxVisibleCandles = selectedCandleCount)
+                            Text("Candles visible", color = Muted, fontSize = 11.sp)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                listOf(30, 60, 120, 200).forEach { count ->
+                                    val selected = selectedCandleCount == count
+                                    Surface(
+                                        color = if (selected) ElectricBlue else Navy,
+                                        shape = RoundedCornerShape(8.dp),
+                                        modifier = Modifier.weight(1f).clickable { selectedCandleCount = count }
+                                    ) {
+                                        Text(
+                                            "$count",
+                                            color = White,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(vertical = 9.dp),
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
                             Text(
                                 "Native candle renderer ready · waiting for verified market data.",
                                 color = Muted,
