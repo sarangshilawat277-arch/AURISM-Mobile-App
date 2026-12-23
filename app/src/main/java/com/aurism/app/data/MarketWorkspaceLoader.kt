@@ -24,7 +24,8 @@ data class MarketWorkspaceState(
 class MarketWorkspaceLoader(
     private val repository: MarketDataRepository,
     private val analysisEngine: IctAnalysisEngine,
-    private val candleLimit: Int = 250
+    private val candleLimit: Int = 250,
+    private val nowMillis: () -> Long = System::currentTimeMillis
 ) {
     init {
         require(candleLimit >= 30) { "At least 30 candles are required for the initial ICT analysis." }
@@ -38,12 +39,15 @@ class MarketWorkspaceLoader(
 
         state = when (val quoteResult = repository.getQuote(symbol)) {
             is MarketDataResult.Success -> {
-                val errors = MarketDataValidator.validateQuote(quoteResult.value)
-                if (errors.isEmpty() && quoteResult.value.symbol.equals(symbol, ignoreCase = true)) {
-                    state.copy(quote = quoteResult.value, quoteStatus = "Quote received · ${quoteResult.value.source}")
+                val quote = quoteResult.value
+                val errors = MarketDataValidator.validateQuote(quote)
+                val freshnessErrors = MarketDataValidator.validateQuoteFreshness(quote, nowMillis())
+                val allErrors = errors + freshnessErrors
+                if (allErrors.isEmpty() && quote.symbol.equals(symbol, ignoreCase = true)) {
+                    state.copy(quote = quote, quoteStatus = "Quote received · ${quote.source}")
                 } else {
                     state.copy(quoteStatus = "Quote rejected · " +
-                        (errors.ifEmpty { listOf("Provider returned a different instrument") }.joinToString()))
+                        (allErrors.ifEmpty { listOf("Provider returned a different instrument") }.joinToString()))
                 }
             }
             is MarketDataResult.Unavailable -> state.copy(quoteStatus = "Quote unavailable · ${quoteResult.reason}")
