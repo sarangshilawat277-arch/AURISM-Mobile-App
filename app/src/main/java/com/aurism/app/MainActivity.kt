@@ -6,6 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
@@ -63,7 +65,7 @@ fun AURISMDashboard() {
             }
         ) { padding ->
             Column(
-                Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp),
+                Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text("Market overview", color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -127,10 +129,10 @@ fun AURISMDashboard() {
                 Text("Selected: $selectedTimeframe", color = Muted, fontSize = 11.sp)
 
                 Text("ICT workspace", color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                IctTile("Market structure", "BOS · CHoCH / MSS · displacement", "Awaiting chart data")
-                IctTile("Liquidity", "Previous highs/lows · equal highs/lows", "Awaiting chart data")
-                IctTile("Trade setup", "Context · confirmation · risk review", "No setup evaluated")
-                Text("Educational analysis prototype · No trade execution", color = Muted, fontSize = 11.sp,
+                IctTile("Market structure", "BOS · CHoCH / MSS · displacement", "BOS engine implemented · awaiting verified candles")
+                IctTile("Liquidity", "Previous highs/lows · equal highs/lows", "Liquidity detection not implemented yet")
+                IctTile("Analysis status", "Selected timeframe: $selectedTimeframe", "No live analysis · market-data provider not connected")
+                Text("Educational analysis prototype · Observations only · No trade execution", color = Muted, fontSize = 11.sp,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp))
             }
         }
