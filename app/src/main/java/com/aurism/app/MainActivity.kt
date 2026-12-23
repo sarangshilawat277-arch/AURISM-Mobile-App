@@ -44,6 +44,8 @@ fun AURISMDashboard() {
     var refreshMessage by remember { mutableStateOf("Data provider not connected") }
     var candles by remember { mutableStateOf<List<Candle>>(emptyList()) }
     var analysisSnapshot by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
+    var refreshRequestId by remember { mutableStateOf(0) }
+    var isRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val workspaceLoader = remember {
         MarketWorkspaceLoader(
@@ -52,12 +54,25 @@ fun AURISMDashboard() {
         )
     }
     val refreshWorkspace: (String) -> Unit = { timeframe ->
+        val requestId = ++refreshRequestId
         scope.launch {
+            isRefreshing = true
             refreshMessage = "Refreshing XAUUSD · $timeframe"
-            val state = workspaceLoader.refresh(symbol = "XAUUSD", timeframe = timeframe)
-            candles = state.candles
-            analysisSnapshot = state.analysis
-            refreshMessage = "${state.quoteStatus} · ${state.chartStatus} · ${state.analysisStatus}"
+            try {
+                val state = workspaceLoader.refresh(symbol = "XAUUSD", timeframe = timeframe)
+                // Ignore an older response if the user has since selected another timeframe.
+                if (requestId == refreshRequestId) {
+                    candles = state.candles
+                    analysisSnapshot = state.analysis
+                    refreshMessage = "${state.quoteStatus} · ${state.chartStatus} · ${state.analysisStatus}"
+                    isRefreshing = false
+                }
+            } catch (error: Exception) {
+                if (requestId == refreshRequestId) {
+                    refreshMessage = "Refresh failed · ${error.message ?: "Unexpected error"}"
+                    isRefreshing = false
+                }
+            }
         }
     }
     val timeframes = listOf("1m", "5m", "15m", "1H", "4H", "1D")
@@ -82,11 +97,12 @@ fun AURISMDashboard() {
                     }
                     Button(
                         onClick = { refreshWorkspace(selectedTimeframe) },
+                        enabled = !isRefreshing,
                         colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = White),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh")
-                        Text(" Refresh")
+                        Text(if (isRefreshing) " Loading" else " Refresh")
                     }
                 }
             }
