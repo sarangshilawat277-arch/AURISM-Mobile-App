@@ -54,6 +54,12 @@ fun IctAnalysisPanel(
             val displaySnapshot = snapshot?.takeIf {
                 canRenderIctOverlays(it, selectedTimeframe)
             }
+            val currentEvents = displaySnapshot?.structureEvents
+                ?.filter { it.timeframe == selectedTimeframe }
+                .orEmpty()
+            val currentLiquidity = displaySnapshot?.liquidityReferences
+                ?.filter { it.timeframe == selectedTimeframe }
+                .orEmpty()
 
             if (displaySnapshot == null) {
                 if (snapshot != null) {
@@ -86,16 +92,14 @@ fun IctAnalysisPanel(
                     fontWeight = FontWeight.SemiBold
                 )
 
-                if (displaySnapshot.structureEvents.isEmpty()) {
+                if (currentEvents.isEmpty()) {
                     Text(
                         text = "No qualifying structure event on the latest closed candle.",
                         color = AnalysisPanelMuted,
                         fontSize = 12.sp
                     )
                 } else {
-                    displaySnapshot.structureEvents
-                    .filter { it.timeframe == selectedTimeframe }
-                    .forEach { event ->
+                    currentEvents.forEach { event ->
                         Text(
                             text = "${event.type} · ${event.direction}",
                             color = AnalysisPanelPrimary,
@@ -129,14 +133,12 @@ fun IctAnalysisPanel(
                 }
 
                 Text(
-                    text = "Candidate liquidity references: ${displaySnapshot.liquidityReferences.count { it.timeframe == selectedTimeframe }}",
+                    text = "Candidate liquidity references: ${currentLiquidity.size}",
                     color = AnalysisPanelPrimary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
                 )
-                displaySnapshot.liquidityReferences
-                    .filter { it.timeframe == selectedTimeframe }
-                    .forEach { level ->
+                currentLiquidity.forEach { level ->
                     val lower = formatAnalysisPrice(level.zone.lowerPrice)
                     val upper = formatAnalysisPrice(level.zone.upperPrice)
                     val range = if (level.zone.lowerPrice == level.zone.upperPrice) lower else "$lower–$upper"
