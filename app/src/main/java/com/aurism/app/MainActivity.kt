@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import com.aurism.app.data.Candle
 import com.aurism.app.data.FeedConnectionStatus
@@ -96,6 +97,8 @@ fun AURISMDashboard() {
                     }
                     isRefreshing = false
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 if (requestId == refreshRequestId) {
                     refreshMessage = "Refresh failed · ${error.message ?: "Unexpected error"}"
@@ -145,8 +148,23 @@ fun AURISMDashboard() {
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("XAUUSD  ·  GOLD", color = Muted, fontSize = 12.sp)
-                        Text("Market feed not connected", color = White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Live prices will appear only after a permitted data source is configured.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                        val feedHeadline = when {
+                            quoteHealth == FeedConnectionStatus.CONNECTED && chartHealth == FeedConnectionStatus.CONNECTED ->
+                                "Market data connected"
+                            chartHealth == FeedConnectionStatus.CONNECTED ->
+                                "Chart connected · quote unavailable"
+                            quoteHealth == FeedConnectionStatus.CONNECTED ->
+                                "Quote connected · chart unavailable"
+                            else -> "Market feed not connected"
+                        }
+                        Text(feedHeadline, color = White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            if (quoteHealth == FeedConnectionStatus.CONNECTED || chartHealth == FeedConnectionStatus.CONNECTED)
+                                "Quote and chart feeds are monitored independently."
+                            else
+                                "Live prices will appear only after a permitted data source is configured.",
+                            color = Muted, fontSize = 12.sp, lineHeight = 18.sp
+                        )
                         Text(refreshMessage, color = ElectricBlue, fontSize = 11.sp)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FeedHealthChip(label = "QUOTE", status = quoteHealth)
