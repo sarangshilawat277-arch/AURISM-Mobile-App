@@ -56,7 +56,9 @@ fun AurismCandleChart(
     val effectiveVisibleCandles = (maxVisibleCandles / zoomFactor)
         .toInt().coerceIn(10, 250)
     val maxPanOffset = (candles.size - effectiveVisibleCandles).coerceAtLeast(0)
-    LaunchedEffect(candles.size, maxVisibleCandles) {
+    val firstCandleTime = candles.firstOrNull()?.timestampMillis
+    val lastCandleTime = candles.lastOrNull()?.timestampMillis
+    LaunchedEffect(candles.size, firstCandleTime, lastCandleTime, maxVisibleCandles) {
         panOffset = panOffset.coerceIn(0, maxPanOffset)
         dragRemainder = 0f
         zoomFactor = 1f
