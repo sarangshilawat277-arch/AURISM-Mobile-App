@@ -302,6 +302,27 @@ class BasicIctAnalysisEngineTest {
     }
 
     @Test
+    fun groupsThreeNearbyEqualLowsIntoOneLiquidityZone() = runBlocking {
+        val data = series(false, false).toMutableList()
+        data[8] = data[8].copy(low = 1_985.0)
+        data[20] = data[20].copy(low = 1_985.2)
+        data[26] = data[26].copy(low = 1_985.4)
+        val engine = BasicIctAnalysisEngine(
+            nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L },
+            equalLevelTolerancePrice = 0.5
+        )
+
+        val result = engine.analyse("XAUUSD", "15m", data)
+
+        assertTrue(result is MarketDataResult.Success)
+        val equalLows = (result as MarketDataResult.Success).value.liquidityReferences
+            .filter { it.type == LiquidityType.EQUAL_LOWS }
+        assertEquals(1, equalLows.size)
+        assertEquals(1_985.0, equalLows.single().zone.lowerPrice, 0.0001)
+        assertEquals(1_985.4, equalLows.single().zone.upperPrice, 0.0001)
+    }
+
+    @Test
     fun detectsEqualLowsWithinConfiguredTolerance() = runBlocking {
         val data = series(false, false).toMutableList()
         listOf(8, 20).forEach { index -> data[index] = data[index].copy(low = 1_990.0) }
