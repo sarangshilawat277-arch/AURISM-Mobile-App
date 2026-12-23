@@ -105,3 +105,10 @@ interface IctAnalysisEngine {
         candles: List<Candle>
     ): MarketDataResult<IctAnalysisSnapshot>
 }
+
+/** True only when a complete ICT snapshot belongs to the chart's active timeframe. */
+fun canRenderIctOverlays(snapshot: IctAnalysisSnapshot?, chartTimeframe: String): Boolean =
+    snapshot != null &&
+        snapshot.availability == AnalysisAvailability.READY &&
+        chartTimeframe.isNotBlank() &&
+        snapshot.timeframe == chartTimeframe
