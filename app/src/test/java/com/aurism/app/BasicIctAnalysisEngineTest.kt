@@ -356,4 +356,44 @@ class BasicIctAnalysisEngineTest {
         })
     }
 
+
+    @Test
+    fun wickOnlySweepBelowSwingLowDoesNotCreateBos() = runBlocking {
+        val data = (0 until 30).map { index ->
+            Candle(
+                timestampMillis = 1_000_000L + index * 60_000L,
+                open = 2_000.0,
+                high = 2_009.0,
+                low = 1_999.0,
+                close = 2_008.0,
+                isClosed = true
+            )
+        }.toMutableList()
+        data[25] = data[25].copy(low = 1_990.0)
+        data[29] = data[29].copy(low = 1_975.0, open = 2_008.0, close = 2_005.0)
+        val engine = BasicIctAnalysisEngine(
+            nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L }
+        )
+
+        val result = engine.analyse("XAUUSD", "1m", data)
+
+        assertTrue(result is MarketDataResult.Success)
+        assertTrue((result as MarketDataResult.Success).value.structureEvents.isEmpty())
+    }
+
+    @Test
+    fun formingLatestCandleNeverProducesStructureEvent() = runBlocking {
+        val data = series(true, true).toMutableList()
+        data[29] = data[29].copy(isClosed = false)
+        val engine = BasicIctAnalysisEngine(
+            nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L }
+        )
+
+        val result = engine.analyse("XAUUSD", "1m", data)
+
+        assertTrue(result is MarketDataResult.Success)
+        val snapshot = (result as MarketDataResult.Success).value
+        assertEquals(AnalysisAvailability.SOURCE_UNAVAILABLE, snapshot.availability)
+        assertTrue(snapshot.structureEvents.isEmpty())
+    }
 }
