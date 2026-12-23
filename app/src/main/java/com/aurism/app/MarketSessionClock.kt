@@ -54,7 +54,8 @@ object MarketSessionClock {
         displayZone: ZoneId = ZoneId.systemDefault()
     ): MarketSessionSnapshot {
         val localNow = now.atZone(displayZone)
-        val active = sessions.filter { session ->
+        val marketWeekOpen = isMarketWeekOpen(now)
+        val active = if (!marketWeekOpen) emptyList() else sessions.filter { session ->
             val sessionNow = now.atZone(session.zoneId)
             sessionNow.dayOfWeek in weekdays &&
                 !sessionNow.toLocalTime().isBefore(session.opensAt) &&
@@ -71,8 +72,24 @@ object MarketSessionClock {
             localTime = localNow,
             activeSessions = active,
             nextSessionOpen = nextOpen,
-            weekdayMarketDay = now.atZone(ZoneId.of("America/New_York")).dayOfWeek in weekdays
+            weekdayMarketDay = marketWeekOpen
         )
+    }
+
+    /**
+     * Approximate FX trading week: Sunday 17:00 through Friday 17:00
+     * New York time. This avoids showing "weekend" during Sunday reopening
+     * and avoids treating Friday evening as an open market day.
+     */
+    private fun isMarketWeekOpen(now: Instant): Boolean {
+        val newYork = now.atZone(ZoneId.of("America/New_York"))
+        val localTime = newYork.toLocalTime()
+        return when (newYork.dayOfWeek) {
+            DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY -> true
+            DayOfWeek.FRIDAY -> localTime.isBefore(LocalTime.of(17, 0))
+            DayOfWeek.SUNDAY -> !localTime.isBefore(LocalTime.of(17, 0))
+            DayOfWeek.SATURDAY -> false
+        }
     }
 
     private fun nextOpenFor(session: MarketSessionDefinition, now: Instant): ZonedDateTime? {

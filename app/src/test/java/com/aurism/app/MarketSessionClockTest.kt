@@ -36,6 +36,27 @@ class MarketSessionClockTest {
     }
 
     @Test
+    fun marksFridayEveningClosedAtNewYorkWeekEnd() {
+        val snapshot = MarketSessionClock.snapshot(
+            Instant.parse("2026-12-25T22:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+
+        assertTrue(snapshot.isWeekend)
+        assertTrue(snapshot.activeSessions.isEmpty())
+    }
+
+    @Test
+    fun recognizesSundayNewYorkMarketReopening() {
+        val snapshot = MarketSessionClock.snapshot(
+            Instant.parse("2026-12-27T22:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+
+        assertFalse(snapshot.isWeekend)
+    }
+
+    @Test
     fun appliesNewYorkDaylightSavingTimeAutomatically() {
         val snapshot = MarketSessionClock.snapshot(
             Instant.parse("2026-03-09T13:00:00Z"),
