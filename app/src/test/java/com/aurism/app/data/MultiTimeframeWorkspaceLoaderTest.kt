@@ -57,4 +57,57 @@ class MultiTimeframeWorkspaceLoaderTest {
         )
         loader.refreshAll("XAUUSD", listOf("15m", "15m"))
     }
+
+    @Test
+    fun refreshOneRetainsOtherTimeframesForSameSymbol() = runBlocking {
+        val requested = mutableListOf<String>()
+        val repository = unavailableRepository(requested)
+        val loader = MultiTimeframeWorkspaceLoader(
+            MarketWorkspaceLoader(repository, unavailableAnalysisEngine())
+        )
+
+        val first = loader.refreshOne("XAUUSD", "5m")
+        val second = loader.refreshOne("XAUUSD", "15m", first)
+
+        assertEquals(setOf("5m", "15m"), second.workspaces.keys)
+        assertEquals(listOf("5m", "15m"), requested)
+        assertEquals("5m", second.workspaceFor("5m")?.timeframe)
+        assertEquals("15m", second.workspaceFor("15m")?.timeframe)
+    }
+
+    @Test
+    fun refreshOneClearsPreviousSymbolWorkspaces() = runBlocking {
+        val requested = mutableListOf<String>()
+        val loader = MultiTimeframeWorkspaceLoader(
+            MarketWorkspaceLoader(unavailableRepository(requested), unavailableAnalysisEngine())
+        )
+
+        val gold = loader.refreshOne("XAUUSD", "4H")
+        val otherSymbol = loader.refreshOne("EURUSD", "1H", gold)
+
+        assertEquals("EURUSD", otherSymbol.symbol)
+        assertEquals(setOf("1H"), otherSymbol.workspaces.keys)
+        assertNull(otherSymbol.workspaceFor("4H"))
+    }
+
+    private fun unavailableRepository(requested: MutableList<String>) =
+        object : MarketDataRepository {
+            override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> =
+                MarketDataResult.Unavailable("Fixture has no quote")
+
+            override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> {
+                requested += request.timeframe
+                return MarketDataResult.Unavailable("Fixture has no candles")
+            }
+        }
+
+    private fun unavailableAnalysisEngine() = object : IctAnalysisEngine {
+        override suspend fun analyse(
+            symbol: String,
+            timeframe: String,
+            candles: List<Candle>
+        ): MarketDataResult<com.aurism.app.IctAnalysisSnapshot> =
+            error("Analysis must not run without verified candles")
+    }
+
 }
