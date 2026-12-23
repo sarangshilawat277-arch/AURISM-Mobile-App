@@ -97,6 +97,34 @@ class MarketWorkspaceLoaderTest {
     }
 
     @Test
+    fun thrownAnalysisEngineErrorBecomesVisibleStatusWithoutLosingCandles() = runBlocking {
+        val candles = validCandles()
+        val repository = object : MarketDataRepository {
+            override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> =
+                MarketDataResult.Unavailable("No quote")
+
+            override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> =
+                MarketDataResult.Success(candles)
+        }
+        val engine = object : IctAnalysisEngine {
+            override suspend fun analyse(
+                symbol: String,
+                timeframe: String,
+                candles: List<Candle>
+            ): MarketDataResult<IctAnalysisSnapshot> {
+                throw IllegalStateException("ICT engine calculation failed")
+            }
+        }
+
+        val state = MarketWorkspaceLoader(repository, engine).refresh("XAUUSD", "15m")
+
+        assertEquals(candles, state.candles)
+        assertNull(state.analysis)
+        assertTrue(state.analysisStatus.contains("ICT engine calculation failed"))
+        assertEquals(FeedConnectionStatus.CONNECTED, state.chartConnectionStatus)
+    }
+
+    @Test
     fun staleAnalysisSnapshotMarksChartFeedAsStale() = runBlocking {
         val candles = validCandles()
         val staleSnapshot = IctAnalysisSnapshot(

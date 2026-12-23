@@ -109,7 +109,14 @@ class MarketWorkspaceLoader(
                         chartConnectionStatus = FeedConnectionStatus.INVALID
                     )
                 } else {
-                    when (val analysisResult = analysisEngine.analyse(symbol, timeframe, candles)) {
+                    val analysisResult = try {
+                        analysisEngine.analyse(symbol, timeframe, candles)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        MarketDataResult.Failure(error.message ?: "Unexpected ICT analysis error")
+                    }
+                    when (analysisResult) {
                         is MarketDataResult.Success -> {
                             val snapshot = analysisResult.value
                             val snapshotError = analysisSnapshotValidationError(
