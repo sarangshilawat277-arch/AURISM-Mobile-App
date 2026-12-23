@@ -46,3 +46,13 @@ interface MarketDataRepository {
     suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote>
     suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>>
 }
+
+
+/**
+ * Optional streaming extension for providers that offer live quote updates.
+ * Implementations must emit provider timestamps and surface disconnects as
+ * Unavailable/Failure results; they must never synthesize replacement prices.
+ */
+interface MarketDataStreamRepository {
+    fun observeQuotes(symbol: String): kotlinx.coroutines.flow.Flow<MarketDataResult<MarketQuote>>
+}
