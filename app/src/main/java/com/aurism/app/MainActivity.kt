@@ -260,6 +260,9 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                                     }
                                 }
                             }
+                            TextButton(onClick = { chartResetViewKey += 1 }) {
+                                Text("Reset chart view", color = ElectricBlue, fontSize = 11.sp)
+                            }
                             Text(
                                 "Native candle renderer ready · waiting for verified market data.",
                                 color = Muted,
