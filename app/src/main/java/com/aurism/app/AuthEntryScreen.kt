@@ -164,6 +164,14 @@ private fun AuthEntryScreen(onContinueDemo: () -> Unit) {
                     ) {
                         Text("Continue with Google", color = AuthWhite)
                     }
+                    Text(
+                        "Email and Google authentication are not connected yet. These buttons do not send or store your credentials.",
+                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                        color = AuthMuted,
+                        fontSize = 10.sp,
+                        lineHeight = 15.sp,
+                        textAlign = TextAlign.Center
+                    )
                     TextButton(onClick = {
                         isCreateAccount = !isCreateAccount
                         submitted = false
