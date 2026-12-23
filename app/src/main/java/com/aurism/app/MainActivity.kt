@@ -129,9 +129,9 @@ fun AURISMDashboard() {
                 Text("Selected: $selectedTimeframe", color = Muted, fontSize = 11.sp)
 
                 Text("ICT workspace", color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                IctTile("Market structure", "BOS · CHoCH / MSS · displacement", "BOS engine implemented · awaiting verified candles")
-                IctTile("Liquidity", "Previous highs/lows · equal highs/lows", "Liquidity detection not implemented yet")
-                IctTile("Analysis status", "Selected timeframe: $selectedTimeframe", "No live analysis · market-data provider not connected")
+                IctTile("Market structure", "BOS · CHoCH / MSS · displacement", "BOS detection implemented · CHoCH / MSS pending")
+                IctTile("Liquidity", "Previous highs/lows · equal highs/lows", "Candidate swing and equal-level mapping implemented")
+                IctTile("Analysis status", "Selected timeframe: $selectedTimeframe", "Analysis engine awaiting verified live/historical candles")
                 Text("Educational analysis prototype · Observations only · No trade execution", color = Muted, fontSize = 11.sp,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp))
             }
