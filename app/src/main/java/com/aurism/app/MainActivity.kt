@@ -57,7 +57,7 @@ fun AURISMDashboard() {
             val state = workspaceLoader.refresh(symbol = "XAUUSD", timeframe = timeframe)
             candles = state.candles
             analysisSnapshot = state.analysis
-            refreshMessage = "${state.quoteStatus} · ${state.chartStatus}"
+            refreshMessage = "${state.quoteStatus} · ${state.chartStatus} · ${state.analysisStatus}"
         }
     }
     val timeframes = listOf("1m", "5m", "15m", "1H", "4H", "1D")
