@@ -14,11 +14,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 
 private val AnalysisPanelBackground = Color(0xFF11233B)
 private val AnalysisPanelPrimary = Color(0xFFF4F8FF)
 private val AnalysisPanelMuted = Color(0xFF9FB2C9)
 private val AnalysisPanelAccent = Color(0xFF258BFF)
+private val AnalysisPanelPositive = Color(0xFF20C997)
+private val AnalysisPanelWarning = Color(0xFFFFC266)
 
 /**
  * Data-driven presentation for an analysis snapshot.
@@ -83,6 +86,23 @@ fun IctAnalysisPanel(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
+                            text = "Reference level: ${formatAnalysisPrice(event.referencePrice)}",
+                            color = AnalysisPanelMuted,
+                            fontSize = 11.sp
+                        )
+                        Text(
+                            text = "Close confirmation: ${if (event.closeConfirmed) "Confirmed" else "Not confirmed"}",
+                            color = if (event.closeConfirmed) AnalysisPanelPositive else AnalysisPanelWarning,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Displacement: ${if (event.displacementConfirmed) "Confirmed" else "Not confirmed"}",
+                            color = if (event.displacementConfirmed) AnalysisPanelPositive else AnalysisPanelWarning,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
                             text = event.explanation,
                             color = AnalysisPanelMuted,
                             fontSize = 12.sp,
@@ -98,8 +118,11 @@ fun IctAnalysisPanel(
                     fontWeight = FontWeight.SemiBold
                 )
                 snapshot.liquidityReferences.forEach { level ->
+                    val lower = formatAnalysisPrice(level.zone.lowerPrice)
+                    val upper = formatAnalysisPrice(level.zone.upperPrice)
+                    val range = if (level.zone.lowerPrice == level.zone.upperPrice) lower else "$lower–$upper"
                     Text(
-                        text = "${level.type}: ${level.zone.lowerPrice}–${level.zone.upperPrice}",
+                        text = "${level.type}: $range",
                         color = AnalysisPanelMuted,
                         fontSize = 11.sp
                     )
@@ -116,3 +139,6 @@ fun IctAnalysisPanel(
         }
     }
 }
+
+private fun formatAnalysisPrice(price: Double): String =
+    String.format(Locale.US, "%.2f", price)
