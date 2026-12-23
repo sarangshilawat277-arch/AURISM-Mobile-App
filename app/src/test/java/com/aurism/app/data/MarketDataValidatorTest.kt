@@ -54,6 +54,40 @@ class MarketDataValidatorTest {
     }
 
     @Test
+    fun acceptsFreshQuoteWithinAgeLimit() {
+        val quote = MarketQuote("XAUUSD", 2049.0, 2049.5, 2049.2, 59_000L, "test-provider")
+
+        assertTrue(MarketDataValidator.validateQuoteFreshness(quote, nowMillis = 100_000L).isEmpty())
+    }
+
+    @Test
+    fun rejectsStaleQuote() {
+        val quote = MarketQuote("XAUUSD", 2049.0, 2049.5, 2049.2, 1_000L, "test-provider")
+
+        assertTrue(
+            MarketDataValidator.validateQuoteFreshness(quote, nowMillis = 100_000L)
+                .contains("Quote is stale")
+        )
+    }
+
+    @Test
+    fun rejectsQuoteTooFarInFuture() {
+        val quote = MarketQuote("XAUUSD", 2049.0, 2049.5, 2049.2, 106_000L, "test-provider")
+
+        assertTrue(
+            MarketDataValidator.validateQuoteFreshness(quote, nowMillis = 100_000L)
+                .contains("Quote timestamp is ahead of the current time")
+        )
+    }
+
+    @Test
+    fun acceptsSmallFutureClockSkewWithinTolerance() {
+        val quote = MarketQuote("XAUUSD", 2049.0, 2049.5, 2049.2, 103_000L, "test-provider")
+
+        assertTrue(MarketDataValidator.validateQuoteFreshness(quote, nowMillis = 100_000L).isEmpty())
+    }
+
+    @Test
     fun acceptsValidQuote() {
         val quote = MarketQuote(
             symbol = "XAUUSD",
