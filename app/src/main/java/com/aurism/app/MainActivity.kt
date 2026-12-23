@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.aurism.app.data.Candle
 import com.aurism.app.data.FeedConnectionStatus
@@ -55,6 +56,15 @@ fun AURISMDashboard() {
     var refreshRequestId by remember { mutableStateOf(0) }
     var isRefreshing by remember { mutableStateOf(false) }
     var multiTimeframeState by remember { mutableStateOf(MultiTimeframeWorkspaceState("XAUUSD", emptyMap())) }
+    var sessionSnapshot by remember {
+        mutableStateOf(MarketSessionClock.snapshot(java.time.Instant.now(), java.time.ZoneId.systemDefault()))
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            sessionSnapshot = MarketSessionClock.snapshot(java.time.Instant.now(), java.time.ZoneId.systemDefault())
+            delay(60_000L)
+        }
+    }
     val scope = rememberCoroutineScope()
     val workspaceLoader = remember {
         MarketWorkspaceLoader(
@@ -172,6 +182,8 @@ fun AURISMDashboard() {
                         }
                     }
                 }
+
+                MarketSessionCard(snapshot = sessionSnapshot)
 
                 Text("Chart workspace", color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -301,6 +313,39 @@ private fun FeedHealthChip(label: String, status: FeedConnectionStatus) {
         ) {
             Surface(color = statusColor, shape = RoundedCornerShape(50.dp), modifier = Modifier.size(6.dp)) {}
             Text("$label · $status", color = statusColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+
+@Composable
+private fun MarketSessionCard(snapshot: MarketSessionSnapshot) {
+    val nextOpenText = snapshot.nextSessionOpen?.format(
+        java.time.format.DateTimeFormatter.ofPattern("EEE · HH:mm")
+    ) ?: "Not available"
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Text("GLOBAL MARKET SESSIONS", color = Muted, fontSize = 10.sp, letterSpacing = 1.2.sp)
+            Text(snapshot.statusLabel, color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "Local time · ${snapshot.localTime.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))} · ${snapshot.displayZone.id}",
+                color = Muted,
+                fontSize = 11.sp
+            )
+            Text("Next session opens · $nextOpenText", color = ElectricBlue, fontSize = 11.sp)
+            Text(
+                "Approximate global FX/metal session windows. Informational only; not official venue hours or trade signals.",
+                color = Muted,
+                fontSize = 10.sp,
+                lineHeight = 15.sp
+            )
         }
     }
 }
