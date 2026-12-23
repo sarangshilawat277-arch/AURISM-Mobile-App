@@ -110,6 +110,41 @@ class BasicIctAnalysisEngineTest {
     }
 
     @Test
+    fun reportsBearishBosOnlyWhenCloseAndDisplacementArePresent() = runBlocking {
+        val data = (0 until 30).map { index ->
+            Candle(
+                timestampMillis = 1_000_000L + index * 60_000L,
+                open = 2_000.0,
+                high = 2_009.0,
+                low = 1_999.0,
+                close = 2_008.0,
+                isClosed = true
+            )
+        }.toMutableList()
+        // Confirmed swing low with two higher lows on each side.
+        data[25] = data[25].copy(low = 1_990.0)
+        data[29] = Candle(
+            timestampMillis = 1_000_000L + 29 * 60_000L,
+            open = 2_000.0,
+            high = 2_001.0,
+            low = 1_979.0,
+            close = 1_980.0,
+            isClosed = true
+        )
+        val engine = BasicIctAnalysisEngine(
+            nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L }
+        )
+
+        val result = engine.analyse("XAUUSD", "1m", data)
+
+        assertTrue(result is MarketDataResult.Success)
+        val event = (result as MarketDataResult.Success).value.structureEvents.single()
+        assertEquals(StructureEventType.BOS, event.type)
+        assertEquals(MarketDirection.BEARISH, event.direction)
+        assertTrue(event.meetsBosEvidenceRule)
+    }
+
+    @Test
     fun closeWithoutDisplacementDoesNotCreateBos() = runBlocking {
         val engine = BasicIctAnalysisEngine(
             nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L }
