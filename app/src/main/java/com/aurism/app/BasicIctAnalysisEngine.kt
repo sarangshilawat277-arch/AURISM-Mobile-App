@@ -48,7 +48,7 @@ class BasicIctAnalysisEngine(
                     timeframe = timeframe.ifBlank { "UNKNOWN" },
                     availability = readiness.availability,
                     structureEvents = emptyList(),
-                    liquidityReferences = liquidity,
+                    liquidityReferences = emptyList(),
                     evaluatedAtEpochMillis = evaluatedAt,
                     notes = readiness.notes
                 )
@@ -112,7 +112,7 @@ class BasicIctAnalysisEngine(
                 timeframe = timeframe,
                 availability = AnalysisAvailability.READY,
                 structureEvents = listOfNotNull(event),
-                liquidityReferences = emptyList(),
+                liquidityReferences = liquidity,
                 evaluatedAtEpochMillis = evaluatedAt,
                 notes = notes
             )
