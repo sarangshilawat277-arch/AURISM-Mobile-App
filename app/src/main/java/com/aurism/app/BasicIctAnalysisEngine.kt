@@ -71,17 +71,25 @@ class BasicIctAnalysisEngine(
             swingHigh != null &&
                 latest.close > swingHigh.high &&
                 latest.close > latest.open &&
-                displacementConfirmed -> StructureEvent(
-                    type = if (priorBias == MarketDirection.BEARISH) StructureEventType.MSS else StructureEventType.BOS,
+                (displacementConfirmed || priorBias == MarketDirection.BEARISH) -> StructureEvent(
+                    type = if (priorBias == MarketDirection.BEARISH && !displacementConfirmed)
+                        StructureEventType.CHOCH
+                    else if (priorBias == MarketDirection.BEARISH)
+                        StructureEventType.MSS
+                    else StructureEventType.BOS,
                     direction = MarketDirection.BULLISH,
                     timeframe = timeframe,
                     referencePrice = swingHigh.high,
                     candleCloseTimeEpochMillis = latest.timestampMillis,
                     closeConfirmed = true,
-                    displacementConfirmed = true,
-                    explanation = if (priorBias == MarketDirection.BEARISH)
-                        "Latest candle closed above opposing confirmed structure with bullish displacement after a bearish sequence."
-                    else "Latest candle closed above a confirmed swing high with qualifying bullish displacement."
+                    displacementConfirmed = displacementConfirmed,
+                    explanation = when {
+                        priorBias == MarketDirection.BEARISH && displacementConfirmed ->
+                            "Latest candle closed above opposing confirmed structure with bullish displacement after a bearish sequence."
+                        priorBias == MarketDirection.BEARISH ->
+                            "Latest candle closed above opposing confirmed structure without qualifying displacement."
+                        else -> "Latest candle closed above a confirmed swing high with qualifying bullish displacement."
+                    }
                 )
 
             swingLow != null &&
