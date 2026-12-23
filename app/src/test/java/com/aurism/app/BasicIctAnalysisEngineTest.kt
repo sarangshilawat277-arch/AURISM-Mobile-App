@@ -157,6 +157,21 @@ class BasicIctAnalysisEngineTest {
     }
 
     @Test
+    fun wickOnlySweepAboveSwingHighDoesNotCreateBos() = runBlocking {
+        val data = series(false, false).toMutableList()
+        data[29] = data[29].copy(high = 2_025.0)
+        val engine = BasicIctAnalysisEngine(
+            nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L }
+        )
+
+        val result = engine.analyse("XAUUSD", "1m", data)
+
+        assertTrue(result is MarketDataResult.Success)
+        val snapshot = (result as MarketDataResult.Success).value
+        assertTrue(snapshot.structureEvents.isEmpty())
+    }
+
+    @Test
     fun unavailableFreshnessReturnsNoStructureEvents() = runBlocking {
         val engine = BasicIctAnalysisEngine(
             nowMillis = { 9_000_000L },
