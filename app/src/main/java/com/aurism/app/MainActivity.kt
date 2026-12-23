@@ -12,6 +12,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
+import com.aurism.app.data.Candle
+import com.aurism.app.data.MarketWorkspaceLoader
+import com.aurism.app.data.UnavailableMarketDataRepository
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,6 +42,24 @@ fun AURISMDashboard() {
     var selectedTimeframe by remember { mutableStateOf("15m") }
     var chartMode by remember { mutableStateOf("AURISM") }
     var refreshMessage by remember { mutableStateOf("Data provider not connected") }
+    var candles by remember { mutableStateOf<List<Candle>>(emptyList()) }
+    var analysisSnapshot by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
+    val scope = rememberCoroutineScope()
+    val workspaceLoader = remember {
+        MarketWorkspaceLoader(
+            repository = UnavailableMarketDataRepository(),
+            analysisEngine = BasicIctAnalysisEngine(nowMillis = { System.currentTimeMillis() })
+        )
+    }
+    val refreshWorkspace: (String) -> Unit = { timeframe ->
+        scope.launch {
+            refreshMessage = "Refreshing XAUUSD · $timeframe"
+            val state = workspaceLoader.refresh(symbol = "XAUUSD", timeframe = timeframe)
+            candles = state.candles
+            analysisSnapshot = state.analysis
+            refreshMessage = "${state.quoteStatus} · ${state.chartStatus}"
+        }
+    }
     val timeframes = listOf("1m", "5m", "15m", "1H", "4H", "1D")
 
     Surface(Modifier.fillMaxSize(), color = Navy) {
@@ -54,7 +76,7 @@ fun AURISMDashboard() {
                         Text("ICT DAY TRADING ASSISTANT", color = Muted, fontSize = 10.sp, letterSpacing = 1.4.sp)
                     }
                     Button(
-                        onClick = { refreshMessage = "Refresh requested · live data is not connected yet" },
+                        onClick = { refreshWorkspace(selectedTimeframe) },
                         colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = White),
                         shape = RoundedCornerShape(12.dp)
                     ) {
@@ -99,13 +121,13 @@ fun AURISMDashboard() {
                             color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text(
                             if (chartMode == "AURISM")
-                                "Native chart workspace planned with ICT overlays and AURISM styling."
+                                "Native AURISM candlestick chart · verified OHLC data only."
                             else
                                 "TradingView-style chart view planned, subject to permitted embed or library access.",
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
                         )
                         if (chartMode == "AURISM") {
-                            AurismCandleChart(candles = emptyList())
+                            AurismCandleChart(candles = candles)
                             Text(
                                 "Native candle renderer ready · waiting for verified market data.",
                                 color = Muted,
@@ -130,7 +152,7 @@ fun AURISMDashboard() {
                     timeframes.forEach { timeframe ->
                         val selected = selectedTimeframe == timeframe
                         Surface(color = if (selected) ElectricBlue else Panel, shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).clickable { selectedTimeframe = timeframe }) {
+                            modifier = Modifier.weight(1f).clickable { selectedTimeframe = timeframe; refreshWorkspace(timeframe) }) {
                             Text(timeframe, color = White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(vertical = 11.dp), textAlign = TextAlign.Center)
                         }
@@ -141,8 +163,8 @@ fun AURISMDashboard() {
                 Text("ICT workspace", color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 IctTile("Market structure", "BOS · CHoCH / MSS · displacement", "BOS, CHoCH and MSS detection implemented")
                 IctTile("Liquidity", "Previous highs/lows · equal highs/lows", "Candidate swing and equal-level mapping implemented")
-                IctAnalysisPanel(snapshot = null)
-                IctTile("Analysis status", "Selected timeframe: $selectedTimeframe", "Engine ready · awaiting verified market candles")
+                IctAnalysisPanel(snapshot = analysisSnapshot)
+                IctTile("Analysis status", "Selected timeframe: $selectedTimeframe", "Engine ready · ${candles.size} verified candles loaded")
                 Text("Educational analysis prototype · Observations only · No trade execution", color = Muted, fontSize = 11.sp,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp))
             }
