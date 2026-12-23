@@ -55,4 +55,11 @@ class AuthModelsTest {
         assertEquals(true, result.isValid)
         assertNull(result.confirmPasswordError)
     }
+    @Test
+    fun surroundingEmailWhitespaceIsTrimmedForValidation() {
+        val result = validateAuthFields("  person@example.com  ", "securepass123")
+        assertEquals(true, result.isValid)
+        assertNull(result.emailError)
+    }
+
 }
