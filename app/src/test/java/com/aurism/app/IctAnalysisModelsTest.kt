@@ -71,6 +71,65 @@ class IctAnalysisModelsTest {
     }
 
     @Test
+    fun rejectsBullishStructureEventWhenLatestCloseDidNotBreakReference() {
+        val candle = Candle(
+            timestampMillis = 1_699_999_999_000L,
+            open = 2_000.0,
+            high = 2_010.0,
+            low = 1_990.0,
+            close = 2_005.0,
+            isClosed = true
+        )
+        val event = bosEvent(true, true).copy(
+            candleCloseTimeEpochMillis = candle.timestampMillis,
+            referencePrice = 2_008.0
+        )
+        val readySnapshot = snapshot("15m", AnalysisAvailability.READY).copy(
+            structureEvents = listOf(event)
+        )
+
+        val error = analysisSnapshotValidationError(
+            snapshot = readySnapshot,
+            requestedSymbol = "XAUUSD",
+            requestedTimeframe = "15m",
+            verifiedCandles = listOf(candle),
+            nowEpochMillis = 1_700_000_000_000L
+        )
+
+        assertTrue(error?.contains("invalid or mismatched structure evidence") == true)
+    }
+
+    @Test
+    fun rejectsBearishStructureEventWhenLatestCandleIsNotBearish() {
+        val candle = Candle(
+            timestampMillis = 1_699_999_999_000L,
+            open = 2_000.0,
+            high = 2_010.0,
+            low = 1_990.0,
+            close = 1_995.0,
+            isClosed = true
+        )
+        val event = bosEvent(true, true).copy(
+            direction = MarketDirection.BEARISH,
+            candleCloseTimeEpochMillis = candle.timestampMillis,
+            referencePrice = 1_998.0
+        )
+        val readySnapshot = snapshot("15m", AnalysisAvailability.READY).copy(
+            structureEvents = listOf(event)
+        )
+
+        val error = analysisSnapshotValidationError(
+            snapshot = readySnapshot,
+            requestedSymbol = "XAUUSD",
+            requestedTimeframe = "15m",
+            verifiedCandles = listOf(candle),
+            nowEpochMillis = 1_700_000_000_000L
+        )
+
+        assertTrue(error?.contains("invalid or mismatched structure evidence") == true)
+    }
+
+    @Test
     fun bosRequiresBothCloseAndDisplacement() {
         assertTrue(bosEvent(true, true).meetsBosEvidenceRule)
         assertFalse(bosEvent(true, false).meetsBosEvidenceRule)

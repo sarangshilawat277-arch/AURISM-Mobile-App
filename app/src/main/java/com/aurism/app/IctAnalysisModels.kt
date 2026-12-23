@@ -145,6 +145,12 @@ fun analysisSnapshotValidationError(
                 event.candleCloseTimeEpochMillis > snapshot.evaluatedAtEpochMillis ||
                 !event.referencePrice.isFinite() ||
                 event.referencePrice <= 0.0 ||
+                (event.direction == MarketDirection.BULLISH &&
+                    (verifiedCandles.last().close <= event.referencePrice ||
+                        verifiedCandles.last().close <= verifiedCandles.last().open)) ||
+                (event.direction == MarketDirection.BEARISH &&
+                    (verifiedCandles.last().close >= event.referencePrice ||
+                        verifiedCandles.last().close >= verifiedCandles.last().open)) ||
                 !event.closeConfirmed ||
                 (event.type == StructureEventType.BOS && !event.meetsBosEvidenceRule) ||
                 (event.type == StructureEventType.CHOCH && event.displacementConfirmed) ||
