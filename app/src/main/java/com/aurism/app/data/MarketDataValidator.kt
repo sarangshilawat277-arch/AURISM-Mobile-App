@@ -35,6 +35,28 @@ object MarketDataValidator {
         }
     }
 
+    /**
+     * Rejects quotes that are too old or implausibly ahead of the device clock.
+     * The clock and thresholds are parameters so provider-specific policies can
+     * be tested deterministically and adjusted without changing the data model.
+     */
+    fun validateQuoteFreshness(
+        quote: MarketQuote,
+        nowMillis: Long,
+        maxAgeMillis: Long = 60_000L,
+        allowedFutureSkewMillis: Long = 5_000L
+    ): List<String> = buildList {
+        require(nowMillis > 0L) { "Current time must be positive" }
+        require(maxAgeMillis > 0L) { "Maximum quote age must be positive" }
+        require(allowedFutureSkewMillis >= 0L) { "Future clock skew cannot be negative" }
+
+        if (quote.timestampMillis > nowMillis + allowedFutureSkewMillis) {
+            add("Quote timestamp is ahead of the current time")
+        } else if (nowMillis - quote.timestampMillis > maxAgeMillis) {
+            add("Quote is stale")
+        }
+    }
+
     fun validateCandles(candles: List<Candle>): List<String> = buildList {
         if (candles.isEmpty()) {
             add("Candle series is empty")
