@@ -149,7 +149,11 @@ fun AURISMDashboard() {
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
                         )
                         if (chartMode == "AURISM") {
-                            AurismCandleChart(candles = candles, maxVisibleCandles = selectedCandleCount)
+                            AurismCandleChart(
+                                candles = candles,
+                                maxVisibleCandles = selectedCandleCount,
+                                analysisSnapshot = analysisSnapshot
+                            )
                             Text("Candles visible", color = Muted, fontSize = 11.sp)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                 listOf(30, 60, 120, 200).forEach { count ->
