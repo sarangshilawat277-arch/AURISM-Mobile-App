@@ -399,6 +399,93 @@ class MarketWorkspaceLoaderTest {
         assertTrue(state.analysisStatus.contains("structure evidence"))
     }
 
+
+    @Test
+    fun rejectsStructureEventNotAttachedToLatestVerifiedCandle() = runBlocking {
+        val candles = validCandles()
+        val snapshot = IctAnalysisSnapshot(
+            symbol = "XAUUSD",
+            timeframe = "15m",
+            availability = AnalysisAvailability.READY,
+            structureEvents = listOf(
+                StructureEvent(
+                    type = StructureEventType.BOS,
+                    direction = MarketDirection.BULLISH,
+                    timeframe = "15m",
+                    referencePrice = 2_000.0,
+                    candleCloseTimeEpochMillis = candles[candles.lastIndex - 1].timestampMillis,
+                    closeConfirmed = true,
+                    displacementConfirmed = true,
+                    explanation = "Test event"
+                )
+            ),
+            liquidityReferences = emptyList(),
+            evaluatedAtEpochMillis = 1_700_030_000_000L
+        )
+        val repository = object : MarketDataRepository {
+            override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> =
+                MarketDataResult.Unavailable("No quote")
+            override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> =
+                MarketDataResult.Success(candles)
+        }
+        val engine = object : IctAnalysisEngine {
+            override suspend fun analyse(
+                symbol: String,
+                timeframe: String,
+                candles: List<Candle>
+            ): MarketDataResult<IctAnalysisSnapshot> = MarketDataResult.Success(snapshot)
+        }
+
+        val state = MarketWorkspaceLoader(repository, engine, nowMillis = { 1_700_030_000_000L })
+            .refresh("XAUUSD", "15m")
+
+        assertNull(state.analysis)
+        assertTrue(state.analysisStatus.contains("structure evidence"))
+    }
+
+    @Test
+    fun rejectsChochSnapshotThatClaimsDisplacement() = runBlocking {
+        val candles = validCandles()
+        val snapshot = IctAnalysisSnapshot(
+            symbol = "XAUUSD",
+            timeframe = "15m",
+            availability = AnalysisAvailability.READY,
+            structureEvents = listOf(
+                StructureEvent(
+                    type = StructureEventType.CHOCH,
+                    direction = MarketDirection.BEARISH,
+                    timeframe = "15m",
+                    referencePrice = 2_000.0,
+                    candleCloseTimeEpochMillis = candles.last().timestampMillis,
+                    closeConfirmed = true,
+                    displacementConfirmed = true,
+                    explanation = "Test event"
+                )
+            ),
+            liquidityReferences = emptyList(),
+            evaluatedAtEpochMillis = 1_700_030_000_000L
+        )
+        val repository = object : MarketDataRepository {
+            override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> =
+                MarketDataResult.Unavailable("No quote")
+            override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> =
+                MarketDataResult.Success(candles)
+        }
+        val engine = object : IctAnalysisEngine {
+            override suspend fun analyse(
+                symbol: String,
+                timeframe: String,
+                candles: List<Candle>
+            ): MarketDataResult<IctAnalysisSnapshot> = MarketDataResult.Success(snapshot)
+        }
+
+        val state = MarketWorkspaceLoader(repository, engine, nowMillis = { 1_700_030_000_000L })
+            .refresh("XAUUSD", "15m")
+
+        assertNull(state.analysis)
+        assertTrue(state.analysisStatus.contains("structure evidence"))
+    }
+
     private fun validCandles(): List<Candle> = (0 until 30).map { index ->
         val open = 2000.0 + index * 0.1
         Candle(

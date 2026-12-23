@@ -122,6 +122,7 @@ fun analysisSnapshotValidationError(
     snapshot: IctAnalysisSnapshot,
     requestedSymbol: String,
     requestedTimeframe: String,
+    verifiedCandles: List<Candle>,
     nowEpochMillis: Long,
     allowedFutureSkewMillis: Long = 5_000L
 ): String? {
@@ -129,22 +130,29 @@ fun analysisSnapshotValidationError(
     if (!snapshot.symbol.equals(requestedSymbol, ignoreCase = true) ||
         !snapshot.timeframe.equals(requestedTimeframe, ignoreCase = true)
     ) return "Snapshot symbol/timeframe mismatch"
+    if (verifiedCandles.isEmpty()) return "Verified candle history is empty"
+    if (allowedFutureSkewMillis < 0L) return "Allowed future skew cannot be negative"
     if (snapshot.evaluatedAtEpochMillis <= 0L || nowEpochMillis <= 0L) return "Snapshot evaluation timestamp is invalid"
     if (snapshot.evaluatedAtEpochMillis > nowEpochMillis &&
         snapshot.evaluatedAtEpochMillis - nowEpochMillis > allowedFutureSkewMillis
     ) return "Snapshot evaluation timestamp is in the future"
     if (snapshot.structureEvents.any { event ->
             !event.timeframe.equals(requestedTimeframe, ignoreCase = true) ||
-                event.candleCloseTimeEpochMillis <= 0L ||
+                event.candleCloseTimeEpochMillis != verifiedCandles.last().timestampMillis ||
                 event.candleCloseTimeEpochMillis > snapshot.evaluatedAtEpochMillis ||
                 !event.referencePrice.isFinite() ||
                 event.referencePrice <= 0.0 ||
-                (event.type == StructureEventType.BOS && !event.meetsBosEvidenceRule)
+                !event.closeConfirmed ||
+                (event.type == StructureEventType.BOS && !event.meetsBosEvidenceRule) ||
+                (event.type == StructureEventType.CHOCH && event.displacementConfirmed) ||
+                (event.type == StructureEventType.MSS && !event.displacementConfirmed) ||
+                (event.direction != MarketDirection.BULLISH && event.direction != MarketDirection.BEARISH)
         }
     ) return "Snapshot contains invalid or mismatched structure evidence"
     if (snapshot.liquidityReferences.any { reference ->
             !reference.timeframe.equals(requestedTimeframe, ignoreCase = true) ||
                 reference.zone.lowerPrice <= 0.0 ||
+                reference.zone.upperPrice <= 0.0 ||
                 reference.sourceDescription.isBlank()
         }
     ) return "Snapshot contains invalid or mismatched liquidity evidence"

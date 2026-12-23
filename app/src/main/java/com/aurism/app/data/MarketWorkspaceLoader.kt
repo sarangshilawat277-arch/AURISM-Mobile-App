@@ -115,6 +115,7 @@ class MarketWorkspaceLoader(
                                 snapshot = snapshot,
                                 requestedSymbol = symbol,
                                 requestedTimeframe = timeframe,
+                                verifiedCandles = candles,
                                 nowEpochMillis = nowMillis()
                             )
                             if (snapshotError != null) {
