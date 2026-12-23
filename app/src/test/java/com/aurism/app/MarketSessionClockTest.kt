@@ -53,7 +53,7 @@ class MarketSessionClockTest {
         )
 
         assertNotNull(snapshot.nextSessionOpen)
-        assertEquals(12, snapshot.nextSessionOpen!!.hour)
+        assertEquals(13, snapshot.nextSessionOpen!!.hour)
         assertEquals(30, snapshot.nextSessionOpen!!.minute)
         assertTrue(snapshot.nextSessionOpen!!.toInstant().isAfter(Instant.parse("2026-12-22T07:00:00Z")))
     }
