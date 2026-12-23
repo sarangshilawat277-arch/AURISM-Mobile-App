@@ -1,5 +1,6 @@
 package com.aurism.app
 
+import com.aurism.app.data.Candle
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,6 +39,35 @@ class IctAnalysisModelsTest {
         assertFalse(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.SOURCE_UNAVAILABLE), "15m"))
         assertFalse(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.READY), ""))
         assertFalse(canRenderIctOverlays(null, "15m"))
+    }
+
+    @Test
+    fun nonReadySnapshotCannotCarryStructureOrLiquidityOverlays() {
+        val candle = Candle(
+            timestampMillis = 1_699_999_999_000L,
+            open = 2_000.0,
+            high = 2_010.0,
+            low = 1_990.0,
+            close = 2_005.0,
+            isClosed = true
+        )
+        val staleSnapshot = snapshot("15m", AnalysisAvailability.STALE_DATA).copy(
+            structureEvents = listOf(
+                bosEvent(closeConfirmed = true, displacementConfirmed = true).copy(
+                    candleCloseTimeEpochMillis = candle.timestampMillis
+                )
+            )
+        )
+
+        val error = analysisSnapshotValidationError(
+            snapshot = staleSnapshot,
+            requestedSymbol = "XAUUSD",
+            requestedTimeframe = "15m",
+            verifiedCandles = listOf(candle),
+            nowEpochMillis = 1_700_000_000_000L
+        )
+
+        assertTrue(error?.contains("Non-ready snapshot") == true)
     }
 
     @Test

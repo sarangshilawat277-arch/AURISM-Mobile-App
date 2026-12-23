@@ -136,6 +136,9 @@ fun analysisSnapshotValidationError(
     if (snapshot.evaluatedAtEpochMillis > nowEpochMillis &&
         snapshot.evaluatedAtEpochMillis - nowEpochMillis > allowedFutureSkewMillis
     ) return "Snapshot evaluation timestamp is in the future"
+    if (snapshot.availability != AnalysisAvailability.READY &&
+        (snapshot.structureEvents.isNotEmpty() || snapshot.liquidityReferences.isNotEmpty())
+    ) return "Non-ready snapshot contains overlay evidence"
     if (snapshot.structureEvents.any { event ->
             !event.timeframe.equals(requestedTimeframe, ignoreCase = true) ||
                 event.candleCloseTimeEpochMillis != verifiedCandles.last().timestampMillis ||
