@@ -1,0 +1,118 @@
+package com.aurism.app
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val AnalysisPanelBackground = Color(0xFF11233B)
+private val AnalysisPanelPrimary = Color(0xFFF4F8FF)
+private val AnalysisPanelMuted = Color(0xFF9FB2C9)
+private val AnalysisPanelAccent = Color(0xFF258BFF)
+
+/**
+ * Data-driven presentation for an analysis snapshot.
+ *
+ * A null snapshot is an explicit unavailable state; the panel never inserts
+ * example prices, inferred events, or placeholder signals.
+ */
+@Composable
+fun IctAnalysisPanel(
+    snapshot: IctAnalysisSnapshot?,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = AnalysisPanelBackground),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text(
+                text = "ICT analysis",
+                color = AnalysisPanelPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            if (snapshot == null) {
+                Text(
+                    text = "Waiting for verified market candles",
+                    color = AnalysisPanelAccent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "No structure events or liquidity levels are displayed until a permitted data source supplies validated candles.",
+                    color = AnalysisPanelMuted,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp
+                )
+            } else {
+                Text(
+                    text = "${snapshot.symbol} · ${snapshot.timeframe} · ${snapshot.availability}",
+                    color = AnalysisPanelAccent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                if (snapshot.structureEvents.isEmpty()) {
+                    Text(
+                        text = "No qualifying structure event on the latest closed candle.",
+                        color = AnalysisPanelMuted,
+                        fontSize = 12.sp
+                    )
+                } else {
+                    snapshot.structureEvents.forEach { event ->
+                        Text(
+                            text = "${event.type} · ${event.direction}",
+                            color = AnalysisPanelPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = event.explanation,
+                            color = AnalysisPanelMuted,
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Candidate liquidity references: ${snapshot.liquidityReferences.size}",
+                    color = AnalysisPanelPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                snapshot.liquidityReferences.forEach { level ->
+                    Text(
+                        text = "${level.type}: ${level.zone.lowerPrice}–${level.zone.upperPrice}",
+                        color = AnalysisPanelMuted,
+                        fontSize = 11.sp
+                    )
+                }
+                snapshot.notes.forEach { note ->
+                    Text(
+                        text = note,
+                        color = AnalysisPanelMuted,
+                        fontSize = 10.sp,
+                        lineHeight = 15.sp
+                    )
+                }
+            }
+        }
+    }
+}
