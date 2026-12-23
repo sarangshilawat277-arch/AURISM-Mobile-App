@@ -18,6 +18,7 @@ import com.aurism.app.data.FeedConnectionStatus
 import com.aurism.app.data.MarketWorkspaceLoader
 import com.aurism.app.data.MultiTimeframeWorkspaceLoader
 import com.aurism.app.data.MultiTimeframeWorkspaceState
+import com.aurism.app.data.RetryingMarketDataRepository
 import com.aurism.app.data.UnavailableMarketDataRepository
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,7 +57,7 @@ fun AURISMDashboard() {
     val scope = rememberCoroutineScope()
     val workspaceLoader = remember {
         MarketWorkspaceLoader(
-            repository = UnavailableMarketDataRepository(),
+            repository = RetryingMarketDataRepository(UnavailableMarketDataRepository()),
             analysisEngine = BasicIctAnalysisEngine(nowMillis = { System.currentTimeMillis() })
         )
     }
