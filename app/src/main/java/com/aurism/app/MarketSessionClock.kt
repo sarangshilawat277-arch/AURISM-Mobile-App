@@ -71,7 +71,7 @@ object MarketSessionClock {
             localTime = localNow,
             activeSessions = active,
             nextSessionOpen = nextOpen,
-            weekdayMarketDay = localNow.dayOfWeek in weekdays
+            weekdayMarketDay = now.atZone(ZoneId.of("America/New_York")).dayOfWeek in weekdays
         )
     }
 
