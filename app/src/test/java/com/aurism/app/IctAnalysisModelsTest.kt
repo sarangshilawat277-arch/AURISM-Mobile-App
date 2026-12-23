@@ -106,7 +106,7 @@ class IctAnalysisModelsTest {
             open = 2_000.0,
             high = 2_010.0,
             low = 1_990.0,
-            close = 1_995.0,
+            close = 2_005.0,
             isClosed = true
         )
         val event = bosEvent(true, true).copy(
