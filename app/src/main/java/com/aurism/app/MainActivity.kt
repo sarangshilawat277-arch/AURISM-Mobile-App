@@ -347,7 +347,7 @@ private fun MarketSessionCard(snapshot: MarketSessionSnapshot) {
     ) {
         Column(
             Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Text("GLOBAL MARKET SESSIONS", color = Muted, fontSize = 10.sp, letterSpacing = 1.2.sp)
             Text(snapshot.statusLabel, color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -356,6 +356,24 @@ private fun MarketSessionCard(snapshot: MarketSessionSnapshot) {
                 color = Muted,
                 fontSize = 11.sp
             )
+            snapshot.activeSessions.let { active ->
+                MarketSessionClock.sessions.forEach { session ->
+                    val isActive = session.name in active
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(session.name, color = White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            if (isActive) "ACTIVE" else "CLOSED",
+                            color = if (isActive) Color(0xFF35C98A) else Muted,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
             Text("Next session opens · $nextOpenText", color = ElectricBlue, fontSize = 11.sp)
             Text(
                 "Approximate global FX/metal session windows. Informational only; not official venue hours or trade signals.",
