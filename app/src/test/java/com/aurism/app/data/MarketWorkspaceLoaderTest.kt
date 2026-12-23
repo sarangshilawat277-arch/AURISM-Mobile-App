@@ -158,6 +158,60 @@ class MarketWorkspaceLoaderTest {
         assertTrue(state.chartStatus.contains("Verified candles"))
     }
 
+    @Test
+    fun thrownQuoteProviderErrorDoesNotBlockCandleLoading() = runBlocking {
+        val candles = validCandles()
+        val repository = object : MarketDataRepository {
+            override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> {
+                throw IllegalStateException("Quote endpoint timed out")
+            }
+
+            override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> =
+                MarketDataResult.Success(candles)
+        }
+        val engine = object : IctAnalysisEngine {
+            override suspend fun analyse(
+                symbol: String,
+                timeframe: String,
+                candles: List<Candle>
+            ): MarketDataResult<IctAnalysisSnapshot> =
+                MarketDataResult.Unavailable("Analysis fixture")
+        }
+
+        val state = MarketWorkspaceLoader(repository, engine).refresh("XAUUSD", "15m")
+
+        assertNull(state.quote)
+        assertTrue(state.quoteStatus.contains("Quote endpoint timed out"))
+        assertEquals(candles, state.candles)
+        assertTrue(state.chartStatus.contains("Verified candles"))
+    }
+
+    @Test
+    fun thrownCandleProviderErrorBecomesVisibleChartStatus() = runBlocking {
+        val repository = object : MarketDataRepository {
+            override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> =
+                MarketDataResult.Unavailable("No quote")
+
+            override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> {
+                throw IllegalStateException("Candle endpoint timed out")
+            }
+        }
+        val engine = object : IctAnalysisEngine {
+            override suspend fun analyse(
+                symbol: String,
+                timeframe: String,
+                candles: List<Candle>
+            ): MarketDataResult<IctAnalysisSnapshot> =
+                throw AssertionError("Analysis must not run without candles")
+        }
+
+        val state = MarketWorkspaceLoader(repository, engine).refresh("XAUUSD", "15m")
+
+        assertEquals(emptyList<Candle>(), state.candles)
+        assertNull(state.analysis)
+        assertTrue(state.chartStatus.contains("Candle endpoint timed out"))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun loaderRejectsCandleLimitBelowAnalysisMinimum() {
         MarketWorkspaceLoader(
