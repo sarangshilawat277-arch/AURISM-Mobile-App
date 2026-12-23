@@ -1,5 +1,8 @@
 package com.aurism.app
 
+import com.aurism.app.data.Candle
+import com.aurism.app.data.MarketDataResult
+
 /**
  * Domain contracts for the ICT analysis workspace.
  *
@@ -99,6 +102,6 @@ interface IctAnalysisEngine {
     suspend fun analyse(
         symbol: String,
         timeframe: String,
-        candles: List<MarketCandle>
+        candles: List<Candle>
     ): MarketDataResult<IctAnalysisSnapshot>
 }
