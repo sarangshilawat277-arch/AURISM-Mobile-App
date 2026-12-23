@@ -226,6 +226,40 @@ class MarketWorkspaceLoaderTest {
     }
 
     @Test
+    fun quoteForDifferentInstrumentIsRejectedWithoutDiscardingCandles() = runBlocking {
+        val candles = validCandles()
+        val repository = object : MarketDataRepository {
+            override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> =
+                MarketDataResult.Success(
+                    MarketQuote("EURUSD", 1.08, 1.081, 1.0805, candles.last().timestampMillis, "test-fixture")
+                )
+
+            override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> =
+                MarketDataResult.Success(candles)
+        }
+        val engine = object : IctAnalysisEngine {
+            override suspend fun analyse(
+                symbol: String,
+                timeframe: String,
+                candles: List<Candle>
+            ): MarketDataResult<IctAnalysisSnapshot> =
+                MarketDataResult.Unavailable("Analysis fixture")
+        }
+
+        val state = MarketWorkspaceLoader(
+            repository = repository,
+            analysisEngine = engine,
+            nowMillis = { candles.last().timestampMillis }
+        ).refresh("XAUUSD", "15m")
+
+        assertNull(state.quote)
+        assertTrue(state.quoteStatus.contains("different instrument"))
+        assertEquals(FeedConnectionStatus.INVALID, state.quoteConnectionStatus)
+        assertEquals(candles, state.candles)
+        assertEquals(FeedConnectionStatus.CONNECTED, state.chartConnectionStatus)
+    }
+
+    @Test
     fun staleQuoteIsRejectedWithoutDiscardingValidCandles() = runBlocking {
         val candles = validCandles()
         val repository = object : MarketDataRepository {
