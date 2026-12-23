@@ -186,16 +186,30 @@ class BasicIctAnalysisEngine(
         timeframe: String,
         output: MutableList<LiquidityReference>
     ) {
-        for (i in prices.indices) for (j in i + 1 until prices.size) {
-            val a = prices[i]
-            val b = prices[j]
-            if (abs(a - b) <= equalLevelTolerancePrice) {
+        val sortedPrices = prices.sorted()
+        var cluster = mutableListOf<Double>()
+
+        fun emitCluster() {
+            if (cluster.size >= 2) {
                 output += LiquidityReference(
-                    type, PriceZone(minOf(a, b), maxOf(a, b)), timeframe,
-                    "Two confirmed swing points within configured price tolerance"
+                    type,
+                    PriceZone(cluster.first(), cluster.last()),
+                    timeframe,
+                    "${cluster.size} confirmed swing points grouped within configured price tolerance"
                 )
             }
+            cluster = mutableListOf()
         }
+
+        sortedPrices.forEach { price ->
+            if (cluster.isEmpty() || price - cluster.first() <= equalLevelTolerancePrice) {
+                cluster += price
+            } else {
+                emitCluster()
+                cluster += price
+            }
+        }
+        emitCluster()
     }
 
     private fun findSwingPoints(candles: List<Candle>, isHigh: Boolean): List<Candle> {
