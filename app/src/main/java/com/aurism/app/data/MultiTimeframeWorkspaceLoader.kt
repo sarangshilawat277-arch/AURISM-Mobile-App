@@ -1,0 +1,36 @@
+package com.aurism.app.data
+
+/**
+ * Loads independent chart/analysis workspaces for a set of timeframes.
+ *
+ * Results are kept separate so a slow or unavailable timeframe cannot be
+ * mistaken for another timeframe's analysis. Loads are sequential in this
+ * first version; provider-level batching can replace this without changing
+ * the returned state contract.
+ */
+data class MultiTimeframeWorkspaceState(
+    val symbol: String,
+    val workspaces: Map<String, MarketWorkspaceState>
+) {
+    fun workspaceFor(timeframe: String): MarketWorkspaceState? = workspaces[timeframe]
+}
+
+class MultiTimeframeWorkspaceLoader(
+    private val workspaceLoader: MarketWorkspaceLoader
+) {
+    suspend fun refreshAll(
+        symbol: String,
+        timeframes: List<String>
+    ): MultiTimeframeWorkspaceState {
+        require(symbol.isNotBlank()) { "Symbol is required" }
+        require(timeframes.isNotEmpty()) { "At least one timeframe is required" }
+        require(timeframes.all { it.isNotBlank() }) { "Timeframes cannot be blank" }
+        require(timeframes.distinct().size == timeframes.size) { "Timeframes must be unique" }
+
+        val results = linkedMapOf<String, MarketWorkspaceState>()
+        timeframes.forEach { timeframe ->
+            results[timeframe] = workspaceLoader.refresh(symbol, timeframe)
+        }
+        return MultiTimeframeWorkspaceState(symbol = symbol, workspaces = results)
+    }
+}
