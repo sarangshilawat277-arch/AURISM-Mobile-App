@@ -145,7 +145,7 @@ fun AurismCandleChart(
                 }
 
                 // Draw ICT reference zones only when the supplied analysis matches this chart.
-                if (analysisSnapshot?.timeframe != null) {
+                if (analysisSnapshot?.availability == AnalysisAvailability.READY && analysisSnapshot.timeframe.isNotBlank()) {
                     val levelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         textSize = 9.dp.toPx()
                         typeface = android.graphics.Typeface.create(
@@ -153,6 +153,7 @@ fun AurismCandleChart(
                         )
                     }
                     analysisSnapshot.liquidityReferences.forEach { level ->
+                        if (level.timeframe != analysisSnapshot.timeframe) return@forEach
                         val zoneLow = level.zone.lowerPrice
                         val zoneHigh = level.zone.upperPrice
                         if (zoneHigh >= chartLow && zoneLow <= chartHigh) {
@@ -193,6 +194,7 @@ fun AurismCandleChart(
                         }
                     }
                     analysisSnapshot.structureEvents.forEach { event ->
+                        if (event.timeframe != analysisSnapshot.timeframe) return@forEach
                         if (event.referencePrice in chartLow..chartHigh) {
                             val y = yFor(event.referencePrice)
                             drawLine(
