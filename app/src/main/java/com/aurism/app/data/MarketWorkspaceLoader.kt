@@ -3,6 +3,7 @@ package com.aurism.app.data
 import com.aurism.app.AnalysisAvailability
 import com.aurism.app.IctAnalysisEngine
 import com.aurism.app.IctAnalysisSnapshot
+import com.aurism.app.analysisSnapshotValidationError
 import kotlinx.coroutines.CancellationException
 
 /**
