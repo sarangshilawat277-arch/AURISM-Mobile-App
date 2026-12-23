@@ -110,4 +110,23 @@ class BasicIctAnalysisEngineTest {
         })
     }
 
+
+    @Test
+    fun reportsMostRecentConfirmedPreviousHighAndLow() = runBlocking {
+        val data = series(false, false).toMutableList()
+        data[20] = data[20].copy(low = 1_988.0)
+        val engine = BasicIctAnalysisEngine(
+            nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L }
+        )
+        val result = engine.analyse("XAUUSD", "1H", data)
+        assertTrue(result is MarketDataResult.Success)
+        val references = (result as MarketDataResult.Success).value.liquidityReferences
+        assertTrue(references.any {
+            it.type == LiquidityType.PREVIOUS_HIGH && it.zone.lowerPrice == 2_010.0
+        })
+        assertTrue(references.any {
+            it.type == LiquidityType.PREVIOUS_LOW && it.zone.lowerPrice == 1_988.0
+        })
+    }
+
 }
