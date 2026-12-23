@@ -6,6 +6,7 @@ import com.aurism.app.IctAnalysisSnapshot
 import com.aurism.app.MarketDirection
 import com.aurism.app.StructureEvent
 import com.aurism.app.StructureEventType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -122,6 +123,36 @@ class MarketWorkspaceLoaderTest {
         assertNull(state.analysis)
         assertTrue(state.analysisStatus.contains("ICT engine calculation failed"))
         assertEquals(FeedConnectionStatus.CONNECTED, state.chartConnectionStatus)
+    }
+
+    @Test
+    fun analysisCancellationIsPropagatedToCaller() = runBlocking {
+        val candles = validCandles()
+        val repository = object : MarketDataRepository {
+            override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> =
+                MarketDataResult.Unavailable("No quote")
+
+            override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> =
+                MarketDataResult.Success(candles)
+        }
+        val engine = object : IctAnalysisEngine {
+            override suspend fun analyse(
+                symbol: String,
+                timeframe: String,
+                candles: List<Candle>
+            ): MarketDataResult<IctAnalysisSnapshot> {
+                throw CancellationException("Analysis cancelled")
+            }
+        }
+
+        var cancellationPropagated = false
+        try {
+            MarketWorkspaceLoader(repository, engine).refresh("XAUUSD", "15m")
+        } catch (_: CancellationException) {
+            cancellationPropagated = true
+        }
+
+        assertTrue(cancellationPropagated)
     }
 
     @Test
