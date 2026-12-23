@@ -76,13 +76,28 @@ fun AURISMDashboard() {
     val refreshWorkspace: (String) -> Unit = { timeframe ->
         // Never leave another timeframe's candles visible while the new one loads.
         val cachedWorkspace = multiTimeframeState.workspaceFor(timeframe)
-        candles = cachedWorkspace?.candles.orEmpty()
-        analysisSnapshot = cachedWorkspace?.analysis
+        val cachedCandles = cachedWorkspace?.candles.orEmpty()
+        val cachedCandlesFresh = cachedCandles.lastOrNull()?.let { latest ->
+            TimeframeFreshnessPolicy.isFresh(
+                latestCandleTimestampMillis = latest.timestampMillis,
+                nowEpochMillis = System.currentTimeMillis(),
+                timeframe = timeframe
+            )
+        } ?: true
+        candles = if (cachedCandlesFresh) cachedCandles else emptyList()
+        analysisSnapshot = if (cachedCandlesFresh) cachedWorkspace?.analysis else null
         quoteHealth = cachedWorkspace?.quoteConnectionStatus ?: FeedConnectionStatus.UNAVAILABLE
-        chartHealth = cachedWorkspace?.chartConnectionStatus ?: FeedConnectionStatus.UNAVAILABLE
-        refreshMessage = cachedWorkspace?.let {
-            "${it.quoteStatus} · ${it.chartStatus} · ${it.analysisStatus}"
-        } ?: "Loading XAUUSD · $timeframe"
+        chartHealth = when {
+            !cachedCandlesFresh -> FeedConnectionStatus.STALE
+            cachedWorkspace == null -> FeedConnectionStatus.UNAVAILABLE
+            else -> cachedWorkspace.chartConnectionStatus
+        }
+        refreshMessage = when {
+            !cachedCandlesFresh -> "Cached candles are stale · refreshing $timeframe"
+            cachedWorkspace != null ->
+                "${cachedWorkspace.quoteStatus} · ${cachedWorkspace.chartStatus} · ${cachedWorkspace.analysisStatus}"
+            else -> "Loading XAUUSD · $timeframe"
+        }
 
         val requestId = ++refreshRequestId
         scope.launch {
