@@ -2,6 +2,7 @@ package com.aurism.app.data
 
 import com.aurism.app.IctAnalysisEngine
 import com.aurism.app.IctAnalysisSnapshot
+import kotlinx.coroutines.CancellationException
 
 /**
  * Coordinates provider data, validation and ICT analysis for one chart refresh.
@@ -37,7 +38,15 @@ class MarketWorkspaceLoader(
 
         var state = MarketWorkspaceState(symbol = symbol, timeframe = timeframe)
 
-        state = when (val quoteResult = repository.getQuote(symbol)) {
+        val quoteResult = try {
+            repository.getQuote(symbol)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            MarketDataResult.Failure(error.message ?: "Unexpected quote provider error")
+        }
+
+        state = when (quoteResult) {
             is MarketDataResult.Success -> {
                 val quote = quoteResult.value
                 val errors = MarketDataValidator.validateQuote(quote)
@@ -55,7 +64,15 @@ class MarketWorkspaceLoader(
         }
 
         val candleRequest = CandleRequest(symbol = symbol, timeframe = timeframe, limit = candleLimit)
-        return when (val candleResult = repository.getCandles(candleRequest)) {
+        val candleResult = try {
+            repository.getCandles(candleRequest)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            MarketDataResult.Failure(error.message ?: "Unexpected candle provider error")
+        }
+
+        return when (candleResult) {
             is MarketDataResult.Success -> {
                 val candles = candleResult.value
                 val errors = MarketDataValidator.validateCandles(candles)
