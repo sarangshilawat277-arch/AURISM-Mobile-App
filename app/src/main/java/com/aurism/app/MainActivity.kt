@@ -48,6 +48,7 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
     var selectedTimeframe by remember { mutableStateOf("15m") }
     var chartMode by remember { mutableStateOf("AURISM") }
     var selectedCandleCount by remember { mutableIntStateOf(60) }
+    var chartResetViewKey by remember { mutableIntStateOf(0) }
     var refreshMessage by remember { mutableStateOf("Data provider not connected") }
     var quoteHealth by remember { mutableStateOf(FeedConnectionStatus.UNAVAILABLE) }
     var chartHealth by remember { mutableStateOf(FeedConnectionStatus.UNAVAILABLE) }
@@ -236,7 +237,8 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                                 candles = candles,
                                 maxVisibleCandles = selectedCandleCount,
                                 analysisSnapshot = analysisSnapshot,
-                                chartTimeframe = selectedTimeframe
+                                chartTimeframe = selectedTimeframe,
+                                resetViewKey = chartResetViewKey
                             )
                             Text("Candles visible", color = Muted, fontSize = 11.sp)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
