@@ -41,3 +41,8 @@ A chart renderer and a market-data provider are separate components. Selecting a
 ## Current status
 
 No provider is selected or connected. The app must continue to show an explicit unavailable state until all checks above are satisfied.
+
+
+## Current integration foundation
+
+`MarketWorkspaceLoader` coordinates a refresh across the provider-neutral repository, quote/candle validation, and the ICT analysis engine. Quote status is independent from candle status, so a quote outage does not erase a valid chart series. Invalid candle payloads are blocked before they reach either chart rendering or analysis. This coordinator is ready for a permitted provider adapter; it does not create live data by itself.
