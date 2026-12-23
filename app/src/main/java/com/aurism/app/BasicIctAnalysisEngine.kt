@@ -9,7 +9,8 @@ import kotlin.math.abs
  *
  * It reports a BOS only when the latest candle closes beyond a confirmed
  * two-sided swing and its body is large relative to recent candle bodies.
- * It intentionally does not guess CHOCH/MSS or create trade instructions.
+ * Reversal labels are conservative: CHOCH is a close through opposing structure
+ * without displacement; MSS requires that same break with displacement.
  */
 class BasicIctAnalysisEngine(
     private val nowMillis: () -> Long,
@@ -65,33 +66,46 @@ class BasicIctAnalysisEngine(
         val displacementConfirmed = averageBody > 0.0 &&
             latestBody >= averageBody * displacementMultiple
 
+        val priorBias = inferPriorBias(prior)
         val event = when {
             swingHigh != null &&
                 latest.close > swingHigh.high &&
                 latest.close > latest.open &&
                 displacementConfirmed -> StructureEvent(
-                    type = StructureEventType.BOS,
+                    type = if (priorBias == MarketDirection.BEARISH) StructureEventType.MSS else StructureEventType.BOS,
                     direction = MarketDirection.BULLISH,
                     timeframe = timeframe,
                     referencePrice = swingHigh.high,
                     candleCloseTimeEpochMillis = latest.timestampMillis,
                     closeConfirmed = true,
                     displacementConfirmed = true,
-                    explanation = "Latest candle closed above a confirmed swing high with qualifying bullish displacement."
+                    explanation = if (priorBias == MarketDirection.BEARISH)
+                        "Latest candle closed above opposing confirmed structure with bullish displacement after a bearish sequence."
+                    else "Latest candle closed above a confirmed swing high with qualifying bullish displacement."
                 )
 
             swingLow != null &&
                 latest.close < swingLow.low &&
                 latest.close < latest.open &&
-                displacementConfirmed -> StructureEvent(
-                    type = StructureEventType.BOS,
+                (displacementConfirmed || priorBias == MarketDirection.BULLISH) -> StructureEvent(
+                    type = if (priorBias == MarketDirection.BULLISH && !displacementConfirmed)
+                        StructureEventType.CHOCH
+                    else if (priorBias == MarketDirection.BULLISH)
+                        StructureEventType.MSS
+                    else StructureEventType.BOS,
                     direction = MarketDirection.BEARISH,
                     timeframe = timeframe,
                     referencePrice = swingLow.low,
                     candleCloseTimeEpochMillis = latest.timestampMillis,
                     closeConfirmed = true,
-                    displacementConfirmed = true,
-                    explanation = "Latest candle closed below a confirmed swing low with qualifying bearish displacement."
+                    displacementConfirmed = displacementConfirmed,
+                    explanation = when {
+                        priorBias == MarketDirection.BULLISH && displacementConfirmed ->
+                            "Latest candle closed below opposing confirmed structure with bearish displacement after a bullish sequence."
+                        priorBias == MarketDirection.BULLISH ->
+                            "Latest candle closed below opposing confirmed structure without qualifying displacement."
+                        else -> "Latest candle closed below a confirmed swing low with qualifying bearish displacement."
+                    }
                 )
 
             else -> null
@@ -102,6 +116,7 @@ class BasicIctAnalysisEngine(
         val notes = buildList {
             add("Input data passed validation and freshness checks.")
             add("BOS requires both a close beyond a confirmed swing and displacement.")
+            add("CHOCH/MSS are labelled only when a two-swing directional sequence is established; MSS requires displacement.")
             if (event == null) add("No qualifying BOS found on the latest candle.")
             add("Liquidity references are candidate swing/equal-level observations, not guaranteed resting orders.")
             add("This is an educational structure observation, not a trade signal.")
@@ -118,6 +133,26 @@ class BasicIctAnalysisEngine(
                 notes = notes
             )
         )
+    }
+
+
+    /**
+     * A directional sequence is accepted only when the two latest confirmed
+     * swing highs and lows both progress in the same direction.
+     */
+    private fun inferPriorBias(candles: List<Candle>): MarketDirection {
+        val highs = findSwingPoints(candles, true).takeLast(2)
+        val lows = findSwingPoints(candles, false).takeLast(2)
+        if (highs.size < 2 || lows.size < 2) return MarketDirection.NEUTRAL
+        val higherHighs = highs[1].high > highs[0].high
+        val higherLows = lows[1].low > lows[0].low
+        val lowerHighs = highs[1].high < highs[0].high
+        val lowerLows = lows[1].low < lows[0].low
+        return when {
+            higherHighs && higherLows -> MarketDirection.BULLISH
+            lowerHighs && lowerLows -> MarketDirection.BEARISH
+            else -> MarketDirection.NEUTRAL
+        }
     }
 
     private fun findLiquidityReferences(candles: List<Candle>, timeframe: String): List<LiquidityReference> {
