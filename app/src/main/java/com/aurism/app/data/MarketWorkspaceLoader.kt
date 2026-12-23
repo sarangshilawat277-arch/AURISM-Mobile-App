@@ -109,17 +109,31 @@ class MarketWorkspaceLoader(
                     )
                 } else {
                     when (val analysisResult = analysisEngine.analyse(symbol, timeframe, candles)) {
-                        is MarketDataResult.Success -> state.copy(
-                            candles = candles,
-                            analysis = analysisResult.value,
-                            chartStatus = if (analysisResult.value.availability == AnalysisAvailability.STALE_DATA)
-                                "Stale candles · ${candles.size} bars received"
-                            else "Verified candles · ${candles.size} bars",
-                            analysisStatus = "Analysis status · ${analysisResult.value.availability}",
-                            chartConnectionStatus = if (analysisResult.value.availability == AnalysisAvailability.STALE_DATA)
-                                FeedConnectionStatus.STALE
-                            else FeedConnectionStatus.CONNECTED
-                        )
+                        is MarketDataResult.Success -> {
+                            val snapshot = analysisResult.value
+                            if (!snapshot.symbol.equals(symbol, ignoreCase = true) ||
+                                !snapshot.timeframe.equals(timeframe, ignoreCase = true)
+                            ) {
+                                state.copy(
+                                    candles = candles,
+                                    chartStatus = "Verified candles · ${candles.size} bars",
+                                    analysisStatus = "Analysis rejected · snapshot symbol/timeframe mismatch",
+                                    chartConnectionStatus = FeedConnectionStatus.CONNECTED
+                                )
+                            } else {
+                                state.copy(
+                                    candles = candles,
+                                    analysis = snapshot,
+                                    chartStatus = if (snapshot.availability == AnalysisAvailability.STALE_DATA)
+                                        "Stale candles · ${candles.size} bars received"
+                                    else "Verified candles · ${candles.size} bars",
+                                    analysisStatus = "Analysis status · ${snapshot.availability}",
+                                    chartConnectionStatus = if (snapshot.availability == AnalysisAvailability.STALE_DATA)
+                                        FeedConnectionStatus.STALE
+                                    else FeedConnectionStatus.CONNECTED
+                                )
+                            }
+                        }
                         is MarketDataResult.Unavailable -> state.copy(
                             candles = candles,
                             chartStatus = "Verified candles · ${candles.size} bars",

@@ -258,6 +258,54 @@ class MarketWorkspaceLoaderTest {
         assertEquals(FeedConnectionStatus.ERROR, state.chartConnectionStatus)
     }
 
+    @Test
+    fun rejectsAnalysisSnapshotsForDifferentSymbolOrTimeframe() = runBlocking {
+        val candles = validCandles()
+        val mismatchedSnapshots = listOf(
+            IctAnalysisSnapshot(
+                symbol = "EURUSD",
+                timeframe = "15m",
+                availability = AnalysisAvailability.READY,
+                structureEvents = emptyList(),
+                liquidityReferences = emptyList(),
+                evaluatedAtEpochMillis = candles.last().timestampMillis
+            ),
+            IctAnalysisSnapshot(
+                symbol = "XAUUSD",
+                timeframe = "1h",
+                availability = AnalysisAvailability.READY,
+                structureEvents = emptyList(),
+                liquidityReferences = emptyList(),
+                evaluatedAtEpochMillis = candles.last().timestampMillis
+            )
+        )
+        val repository = object : MarketDataRepository {
+            override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> =
+                MarketDataResult.Unavailable("No quote")
+
+            override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> =
+                MarketDataResult.Success(candles)
+        }
+
+        mismatchedSnapshots.forEach { mismatchedSnapshot ->
+            val engine = object : IctAnalysisEngine {
+                override suspend fun analyse(
+                    symbol: String,
+                    timeframe: String,
+                    candles: List<Candle>
+                ): MarketDataResult<IctAnalysisSnapshot> =
+                    MarketDataResult.Success(mismatchedSnapshot)
+            }
+
+            val state = MarketWorkspaceLoader(repository, engine).refresh("XAUUSD", "15m")
+
+            assertEquals(candles, state.candles)
+            assertNull(state.analysis)
+            assertTrue(state.analysisStatus.contains("mismatch"))
+            assertEquals(FeedConnectionStatus.CONNECTED, state.chartConnectionStatus)
+        }
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun loaderRejectsCandleLimitBelowAnalysisMinimum() {
         MarketWorkspaceLoader(
