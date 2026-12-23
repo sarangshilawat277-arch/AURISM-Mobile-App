@@ -1,5 +1,6 @@
 package com.aurism.app
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +10,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +40,7 @@ fun IctAnalysisPanel(
     selectedTimeframe: String,
     modifier: Modifier = Modifier
 ) {
+    var showMethodDetails by remember { mutableStateOf(false) }
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = AnalysisPanelBackground),
@@ -162,6 +168,20 @@ fun IctAnalysisPanel(
                         lineHeight = 15.sp
                     )
                 }
+            }
+
+            Text(
+                text = if (showMethodDetails) "−  How AURISM labels structure" else "+  How AURISM labels structure",
+                modifier = Modifier.fillMaxWidth().clickable { showMethodDetails = !showMethodDetails }.padding(vertical = 4.dp),
+                color = AnalysisPanelAccent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            if (showMethodDetails) {
+                Text("Confirmed swings use two candles on each side. A swing is not considered confirmed until the two right-side candles have closed.", color = AnalysisPanelMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                Text("Displacement uses a first-pass body-size rule: latest candle body at least 1.5× the average body of the prior 10 candles.", color = AnalysisPanelMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                Text("BOS: candle body closes beyond a confirmed swing in the same direction, with displacement. CHoCH: opposing structure break without qualifying displacement after an established directional sequence. MSS: that opposing break with displacement.", color = AnalysisPanelMuted, fontSize = 11.sp, lineHeight = 16.sp)
+                Text("These are simplified, configurable research rules—not universal ICT definitions. Results depend on the quality and timeframe of source candles. Candidate liquidity levels are not verified orders; nothing here is a trade instruction.", color = AnalysisPanelWarning, fontSize = 11.sp, lineHeight = 16.sp)
             }
         }
     }
