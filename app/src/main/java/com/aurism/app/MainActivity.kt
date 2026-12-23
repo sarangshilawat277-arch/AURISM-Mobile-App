@@ -104,12 +104,22 @@ fun AURISMDashboard() {
                                 "TradingView-style chart view planned, subject to permitted embed or library access.",
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
                         )
-                        Surface(color = Navy, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.fillMaxWidth().padding(vertical = 30.dp, horizontal = 12.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Chart preview unavailable", color = White, fontWeight = FontWeight.SemiBold)
-                                Text("Waiting for an approved chart library and live market-data feed. No sample prices are shown.",
-                                    color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 16.sp)
+                        if (chartMode == "AURISM") {
+                            AurismCandleChart(candles = emptyList())
+                            Text(
+                                "Native candle renderer ready · waiting for verified market data.",
+                                color = Muted,
+                                fontSize = 11.sp,
+                                textAlign = TextAlign.Center
+                            )
+                        } else {
+                            Surface(color = Navy, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.fillMaxWidth().padding(vertical = 30.dp, horizontal = 12.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("TradingView chart unavailable", color = White, fontWeight = FontWeight.SemiBold)
+                                    Text("TradingView integration still requires an approved library or embed and a permitted data feed.",
+                                        color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 16.sp)
+                                }
                             }
                         }
                     }
