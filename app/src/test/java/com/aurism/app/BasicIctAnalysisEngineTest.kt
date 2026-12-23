@@ -40,6 +40,33 @@ class BasicIctAnalysisEngineTest {
         return candles
     }
 
+
+    private fun bullishStructureSeries(finalClose: Double): List<Candle> {
+        val data = (0 until 30).map { index ->
+            Candle(
+                timestampMillis = 1_000_000L + index * 60_000L,
+                open = 2_000.0,
+                high = 2_008.0,
+                low = 1_998.0,
+                close = 2_005.0,
+                isClosed = true
+            )
+        }.toMutableList()
+        data[8] = data[8].copy(high = 2_010.0)
+        data[18] = data[18].copy(high = 2_020.0)
+        data[12] = data[12].copy(low = 1_990.0)
+        data[22] = data[22].copy(low = 1_995.0)
+        data[29] = Candle(
+            timestampMillis = 1_000_000L + 29 * 60_000L,
+            open = 2_000.0,
+            high = 2_001.0,
+            low = minOf(1_993.0, finalClose),
+            close = finalClose,
+            isClosed = true
+        )
+        return data
+    }
+
     @Test
     fun reportsBullishBosOnlyWhenCloseAndDisplacementArePresent() = runBlocking {
         val engine = BasicIctAnalysisEngine(
@@ -79,6 +106,37 @@ class BasicIctAnalysisEngineTest {
         val snapshot = (result as MarketDataResult.Success).value
         assertEquals(AnalysisAvailability.STALE_DATA, snapshot.availability)
         assertTrue(snapshot.structureEvents.isEmpty())
+    }
+
+
+    @Test
+    fun classifiesOpposingCloseWithoutDisplacementAsChoch() = runBlocking {
+        val engine = BasicIctAnalysisEngine(
+            nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L },
+            displacementMultiple = 1.5
+        )
+        val result = engine.analyse("XAUUSD", "1m", bullishStructureSeries(1_994.0))
+        assertTrue(result is MarketDataResult.Success)
+        val event = (result as MarketDataResult.Success).value.structureEvents.single()
+        assertEquals(StructureEventType.CHOCH, event.type)
+        assertEquals(MarketDirection.BEARISH, event.direction)
+        assertTrue(event.closeConfirmed)
+        assertTrue(!event.displacementConfirmed)
+    }
+
+    @Test
+    fun classifiesOpposingCloseWithDisplacementAsMss() = runBlocking {
+        val engine = BasicIctAnalysisEngine(
+            nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L },
+            displacementMultiple = 1.5
+        )
+        val result = engine.analyse("XAUUSD", "1m", bullishStructureSeries(1_980.0))
+        assertTrue(result is MarketDataResult.Success)
+        val event = (result as MarketDataResult.Success).value.structureEvents.single()
+        assertEquals(StructureEventType.MSS, event.type)
+        assertEquals(MarketDirection.BEARISH, event.direction)
+        assertTrue(event.closeConfirmed)
+        assertTrue(event.displacementConfirmed)
     }
 
     @Test
