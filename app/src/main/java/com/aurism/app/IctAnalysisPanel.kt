@@ -93,7 +93,9 @@ fun IctAnalysisPanel(
                         fontSize = 12.sp
                     )
                 } else {
-                    displaySnapshot.structureEvents\n                    .filter { it.timeframe == selectedTimeframe }\n                    .forEach { event ->
+                    displaySnapshot.structureEvents
+                    .filter { it.timeframe == selectedTimeframe }
+                    .forEach { event ->
                         Text(
                             text = "${event.type} · ${event.direction}",
                             color = AnalysisPanelPrimary,
@@ -127,12 +129,14 @@ fun IctAnalysisPanel(
                 }
 
                 Text(
-                    text = "Candidate liquidity references: ${displaySnapshot.liquidityReferences.size}",
+                    text = "Candidate liquidity references: ${displaySnapshot.liquidityReferences.count { it.timeframe == selectedTimeframe }}",
                     color = AnalysisPanelPrimary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
                 )
-                displaySnapshot.liquidityReferences\n                    .filter { it.timeframe == selectedTimeframe }\n                    .forEach { level ->
+                displaySnapshot.liquidityReferences
+                    .filter { it.timeframe == selectedTimeframe }
+                    .forEach { level ->
                     val lower = formatAnalysisPrice(level.zone.lowerPrice)
                     val upper = formatAnalysisPrice(level.zone.upperPrice)
                     val range = if (level.zone.lowerPrice == level.zone.upperPrice) lower else "$lower–$upper"
