@@ -14,14 +14,14 @@ import kotlin.math.abs
 class BasicIctAnalysisEngine(
     private val nowMillis: () -> Long,
     private val minimumCandles: Int = 30,
-    private val maximumDataAgeMillis: Long = 120_000L,
+    private val maximumDataAgeMillis: Long? = null,
     private val displacementMultiple: Double = 1.5,
     private val equalLevelTolerancePrice: Double = 0.5
 ) : IctAnalysisEngine {
 
     init {
         require(minimumCandles >= 7)
-        require(maximumDataAgeMillis > 0L)
+        require(maximumDataAgeMillis == null || maximumDataAgeMillis > 0L)
         require(displacementMultiple > 0.0 && displacementMultiple.isFinite())
         require(equalLevelTolerancePrice >= 0.0 && equalLevelTolerancePrice.isFinite())
     }
@@ -32,12 +32,13 @@ class BasicIctAnalysisEngine(
         candles: List<Candle>
     ): MarketDataResult<IctAnalysisSnapshot> {
         val evaluatedAt = nowMillis()
+        val freshnessLimit = maximumDataAgeMillis ?: TimeframeFreshnessPolicy.maximumAgeMillis(timeframe) ?: 0L
         val readiness = IctAnalysisPreconditions.evaluate(
             symbol = symbol,
             timeframe = timeframe,
             candles = candles,
             nowEpochMillis = evaluatedAt,
-            maximumDataAgeMillis = maximumDataAgeMillis,
+            maximumDataAgeMillis = freshnessLimit,
             minimumCandles = minimumCandles
         )
 
