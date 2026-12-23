@@ -1,5 +1,7 @@
 package com.aurism.app
 
+import java.util.Locale
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
