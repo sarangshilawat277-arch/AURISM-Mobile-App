@@ -55,6 +55,7 @@ private fun AuthEntryScreen(onContinueDemo: () -> Unit) {
     var isCreateAccount by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var submitted by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
@@ -110,10 +111,25 @@ private fun AuthEntryScreen(onContinueDemo: () -> Unit) {
                     if (submitted && validation.passwordError != null) {
                         Text(validation.passwordError!!, color = Color(0xFFFF8792), fontSize = 11.sp)
                     }
+                    if (isCreateAccount) {
+                        OutlinedTextField(
+                            value = confirmPassword,
+                            onValueChange = { confirmPassword = it; statusMessage = null },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Confirm password") },
+                            singleLine = true,
+                            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            isError = submitted && confirmPassword != password
+                        )
+                        if (submitted && confirmPassword != password) {
+                            Text("Passwords do not match.", color = Color(0xFFFF8792), fontSize = 11.sp)
+                        }
+                    }
                     Button(
                         onClick = {
                             submitted = true
-                            statusMessage = if (validation.isValid) {
+                            statusMessage = if (validation.isValid && (!isCreateAccount || (confirmPassword.isNotEmpty() && confirmPassword == password))) {
                                 "Email authentication is not connected yet. Your details have not been sent or saved."
                             } else null
                         },
@@ -134,6 +150,7 @@ private fun AuthEntryScreen(onContinueDemo: () -> Unit) {
                     TextButton(onClick = {
                         isCreateAccount = !isCreateAccount
                         submitted = false
+                        confirmPassword = ""
                         statusMessage = null
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text(
