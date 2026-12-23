@@ -78,6 +78,26 @@ class MultiTimeframeWorkspaceLoaderTest {
     }
 
     @Test
+    fun mergingLateTimeframeResultPreservesOtherCachedWorkspaces() = runBlocking {
+        val requested = mutableListOf<String>()
+        val loader = MultiTimeframeWorkspaceLoader(
+            MarketWorkspaceLoader(unavailableRepository(requested), unavailableAnalysisEngine())
+        )
+
+        val cachedFiveMinute = loader.refreshOne("XAUUSD", "5m")
+        // This result represents a request started earlier from an empty snapshot.
+        val lateFifteenMinuteResult = loader.refreshOne("XAUUSD", "15m")
+        val merged = cachedFiveMinute.withWorkspace(
+            "15m",
+            lateFifteenMinuteResult.workspaceFor("15m")!!
+        )
+
+        assertEquals(setOf("5m", "15m"), merged.workspaces.keys)
+        assertEquals("5m", merged.workspaceFor("5m")?.timeframe)
+        assertEquals("15m", merged.workspaceFor("15m")?.timeframe)
+    }
+
+    @Test
     fun refreshOneClearsPreviousSymbolWorkspaces() = runBlocking {
         val requested = mutableListOf<String>()
         val loader = MultiTimeframeWorkspaceLoader(
