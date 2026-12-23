@@ -55,6 +55,21 @@ class AuthModelsTest {
         assertEquals(true, result.isValid)
         assertNull(result.confirmPasswordError)
     }
+
+    @Test
+    fun emailWithConsecutiveDomainDotsIsRejected() {
+        val result = validateAuthFields("person@example..com", "securepass123")
+        assertFalse(result.isValid)
+        assertEquals("Enter a valid email address", result.emailError)
+    }
+
+    @Test
+    fun emailWithDomainLabelStartingWithHyphenIsRejected() {
+        val result = validateAuthFields("person@-example.com", "securepass123")
+        assertFalse(result.isValid)
+        assertEquals("Enter a valid email address", result.emailError)
+    }
+
     @Test
     fun surroundingEmailWhitespaceIsTrimmedForValidation() {
         val result = validateAuthFields("  person@example.com  ", "securepass123")
