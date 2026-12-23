@@ -3,6 +3,8 @@ package com.aurism.app
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,7 +85,7 @@ fun AurismCandleChart(
         "Candlestick chart for ${chartTimeframe.ifBlank { "selected timeframe" }}. " +
             "${visibleCandles.size} candles visible. High ${formatPrice(maxPrice)}. " +
             "Low ${formatPrice(minPrice)}. Latest close ${formatPrice(latestClose)}. " +
-            "$overlayCount verified ICT reference overlays."
+            "$overlayCount verified ICT reference overlays. Drag to pan; pinch or use zoom controls to zoom."
     }
 
     Box(
@@ -266,6 +270,36 @@ fun AurismCandleChart(
             ) {
                 Text(formatTime(visibleCandles.first().timestampMillis), color = ChartText, fontSize = 9.sp)
                 Text(formatTime(visibleCandles.last().timestampMillis), color = ChartText, fontSize = 9.sp)
+            }
+        }
+
+        // Explicit zoom controls complement pinch gestures and remain accessible.
+        Row(
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 0.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                modifier = Modifier.size(28.dp)
+                    .clickable(role = Role.Button) { zoomFactor = (zoomFactor / 1.25f).coerceIn(0.4f, 4f) }
+                    .semantics { contentDescription = "Zoom out" },
+                color = ChartGrid,
+                shape = RoundedCornerShape(7.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("−", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Surface(
+                modifier = Modifier.size(28.dp)
+                    .clickable(role = Role.Button) { zoomFactor = (zoomFactor * 1.25f).coerceIn(0.4f, 4f) }
+                    .semantics { contentDescription = "Zoom in" },
+                color = ChartGrid,
+                shape = RoundedCornerShape(7.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("+", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
