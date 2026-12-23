@@ -125,7 +125,7 @@ class BasicIctAnalysisEngine(
             add("Input data passed validation and freshness checks.")
             add("BOS requires both a close beyond a confirmed swing and displacement.")
             add("CHOCH/MSS are labelled only when a two-swing directional sequence is established; MSS requires displacement.")
-            if (event == null) add("No qualifying BOS found on the latest candle.")
+            if (event == null) add("No qualifying BOS, CHOCH or MSS found on the latest candle.")
             add("Liquidity references are candidate swing/equal-level observations, not guaranteed resting orders.")
             add("This is an educational structure observation, not a trade signal.")
         }
