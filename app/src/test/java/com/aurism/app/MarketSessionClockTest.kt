@@ -1,0 +1,70 @@
+package com.aurism.app
+
+import java.time.Instant
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MarketSessionClockTest {
+
+    @Test
+    fun identifiesLondonAndNewYorkOverlapInIndiaTime() {
+        val snapshot = MarketSessionClock.snapshot(
+            Instant.parse("2026-12-22T14:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+
+        assertEquals(listOf("London", "New York"), snapshot.activeSessions)
+        assertEquals(19, snapshot.localTime.hour)
+        assertEquals(30, snapshot.localTime.minute)
+        assertTrue(snapshot.statusLabel.contains("London + New York"))
+    }
+
+    @Test
+    fun marksWeekendUsingNewYorkTradingWeek() {
+        val snapshot = MarketSessionClock.snapshot(
+            Instant.parse("2026-12-26T15:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+
+        assertTrue(snapshot.isWeekend)
+        assertTrue(snapshot.activeSessions.isEmpty())
+        assertTrue(snapshot.statusLabel.startsWith("Weekend"))
+    }
+
+    @Test
+    fun appliesNewYorkDaylightSavingTimeAutomatically() {
+        val snapshot = MarketSessionClock.snapshot(
+            Instant.parse("2026-03-09T13:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+
+        assertTrue(snapshot.activeSessions.contains("New York"))
+    }
+
+    @Test
+    fun calculatesNextSessionOpenInDisplayTimezone() {
+        val snapshot = MarketSessionClock.snapshot(
+            Instant.parse("2026-12-22T07:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+
+        assertNotNull(snapshot.nextSessionOpen)
+        assertEquals(12, snapshot.nextSessionOpen!!.hour)
+        assertEquals(30, snapshot.nextSessionOpen!!.minute)
+        assertTrue(snapshot.nextSessionOpen!!.toInstant().isAfter(Instant.parse("2026-12-22T07:00:00Z")))
+    }
+
+    @Test
+    fun doesNotMarkSessionActiveAtItsClosingBoundary() {
+        val snapshot = MarketSessionClock.snapshot(
+            Instant.parse("2026-12-22T17:00:00Z"),
+            ZoneId.of("Europe/London")
+        )
+
+        assertFalse(snapshot.activeSessions.contains("London"))
+    }
+}
