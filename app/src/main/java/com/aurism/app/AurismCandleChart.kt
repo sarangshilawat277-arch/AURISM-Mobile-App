@@ -1,5 +1,6 @@
 package com.aurism.app
 
+import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,27 +53,43 @@ fun AurismCandleChart(
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
             val left = 8.dp.toPx()
-            val right = size.width - 8.dp.toPx()
+            val right = size.width - 58.dp.toPx()
             val top = 27.dp.toPx()
             val bottom = size.height - 29.dp.toPx()
             val plotWidth = right - left
             val plotHeight = bottom - top
 
-            for (i in 0..4) {
-                val y = top + plotHeight * i / 4f
-                drawLine(ChartGrid, Offset(left, y), Offset(right, y), 1.dp.toPx())
-            }
-
             if (visibleCandles.isNotEmpty()) {
                 val low = minPrice ?: return@Canvas
                 val high = maxPrice ?: return@Canvas
-                val range = (high - low).takeIf { it > 0.0 }
+                val rawRange = high - low
+                val chartRange = rawRange.takeIf { it > 0.0 }
                     ?: (kotlin.math.abs(high) * 0.001).coerceAtLeast(0.01)
+                val chartLow = if (rawRange > 0.0) low else low - chartRange / 2.0
+                val chartHigh = if (rawRange > 0.0) high else high + chartRange / 2.0
                 val slotWidth = plotWidth / visibleCandles.size
                 val bodyWidth = (slotWidth * 0.58f).coerceIn(2.dp.toPx(), 9.dp.toPx())
 
+                val axisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = android.graphics.Color.rgb(159, 178, 201)
+                    textSize = 9.dp.toPx()
+                    textAlign = Paint.Align.LEFT
+                }
+
+                for (i in 0..4) {
+                    val y = top + plotHeight * i / 4f
+                    drawLine(ChartGrid, Offset(left, y), Offset(right, y), 1.dp.toPx())
+                    val price = chartHigh - chartRange * i / 4.0
+                    drawContext.canvas.nativeCanvas.drawText(
+                        String.format(Locale.US, "%.2f", price),
+                        right + 5.dp.toPx(),
+                        y + axisPaint.textSize / 3f,
+                        axisPaint
+                    )
+                }
+
                 fun yFor(price: Double): Float =
-                    bottom - (((price - low) / range).toFloat() * plotHeight)
+                    bottom - (((price - chartLow) / chartRange).toFloat() * plotHeight)
 
                 visibleCandles.forEachIndexed { index, candle ->
                     val x = left + slotWidth * (index + 0.5f)
