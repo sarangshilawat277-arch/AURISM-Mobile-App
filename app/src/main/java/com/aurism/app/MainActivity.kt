@@ -15,6 +15,8 @@ import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
 import com.aurism.app.data.Candle
 import com.aurism.app.data.MarketWorkspaceLoader
+import com.aurism.app.data.MultiTimeframeWorkspaceLoader
+import com.aurism.app.data.MultiTimeframeWorkspaceState
 import com.aurism.app.data.UnavailableMarketDataRepository
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +49,7 @@ fun AURISMDashboard() {
     var analysisSnapshot by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
     var refreshRequestId by remember { mutableStateOf(0) }
     var isRefreshing by remember { mutableStateOf(false) }
+    var multiTimeframeState by remember { mutableStateOf(MultiTimeframeWorkspaceState("XAUUSD", emptyMap())) }
     val scope = rememberCoroutineScope()
     val workspaceLoader = remember {
         MarketWorkspaceLoader(
@@ -54,18 +57,27 @@ fun AURISMDashboard() {
             analysisEngine = BasicIctAnalysisEngine(nowMillis = { System.currentTimeMillis() })
         )
     }
+    val multiTimeframeLoader = remember { MultiTimeframeWorkspaceLoader(workspaceLoader) }
     val refreshWorkspace: (String) -> Unit = { timeframe ->
         val requestId = ++refreshRequestId
         scope.launch {
             isRefreshing = true
             refreshMessage = "Refreshing XAUUSD · $timeframe"
             try {
-                val state = workspaceLoader.refresh(symbol = "XAUUSD", timeframe = timeframe)
+                val updated = multiTimeframeLoader.refreshOne(
+                    symbol = "XAUUSD",
+                    timeframe = timeframe,
+                    previous = multiTimeframeState
+                )
                 // Ignore an older response if the user has since selected another timeframe.
                 if (requestId == refreshRequestId) {
-                    candles = state.candles
-                    analysisSnapshot = state.analysis
-                    refreshMessage = "${state.quoteStatus} · ${state.chartStatus} · ${state.analysisStatus}"
+                    multiTimeframeState = updated
+                    val state = updated.workspaceFor(timeframe)
+                    if (state != null) {
+                        candles = state.candles
+                        analysisSnapshot = state.analysis
+                        refreshMessage = "${state.quoteStatus} · ${state.chartStatus} · ${state.analysisStatus}"
+                    }
                     isRefreshing = false
                 }
             } catch (error: Exception) {
@@ -206,6 +218,11 @@ fun AURISMDashboard() {
                     }
                 }
                 Text("Selected: $selectedTimeframe", color = Muted, fontSize = 11.sp)
+                Text(
+                    "Loaded timeframe workspaces: ${multiTimeframeState.workspaces.keys.joinToString().ifEmpty { "none yet" }}",
+                    color = Muted,
+                    fontSize = 11.sp
+                )
 
                 Text("ICT workspace", color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 IctTile("Market structure", "BOS · CHoCH / MSS · displacement", "BOS, CHoCH and MSS detection implemented")
