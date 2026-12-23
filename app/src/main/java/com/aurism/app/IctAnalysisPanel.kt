@@ -32,6 +32,7 @@ private val AnalysisPanelWarning = Color(0xFFFFC266)
 @Composable
 fun IctAnalysisPanel(
     snapshot: IctAnalysisSnapshot?,
+    selectedTimeframe: String,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -50,7 +51,21 @@ fun IctAnalysisPanel(
                 fontWeight = FontWeight.Bold
             )
 
-            if (snapshot == null) {
+            val displaySnapshot = snapshot?.takeIf {
+                canRenderIctOverlays(it, selectedTimeframe)
+            }
+
+            if (displaySnapshot == null) {
+                if (snapshot != null) {
+                    Text(
+                        text = if (snapshot.timeframe != selectedTimeframe)
+                            "Waiting for $selectedTimeframe analysis"
+                        else "Analysis unavailable · ${snapshot.availability}",
+                        color = AnalysisPanelWarning,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
                 Text(
                     text = "Waiting for verified market candles",
                     color = AnalysisPanelAccent,
@@ -65,13 +80,13 @@ fun IctAnalysisPanel(
                 )
             } else {
                 Text(
-                    text = "${snapshot.symbol} · ${snapshot.timeframe} · ${snapshot.availability}",
+                    text = "${displaySnapshot.symbol} · ${displaySnapshot.timeframe} · ${displaySnapshot.availability}",
                     color = AnalysisPanelAccent,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
                 )
 
-                if (snapshot.structureEvents.isEmpty()) {
+                if (displaySnapshot.structureEvents.isEmpty()) {
                     Text(
                         text = "No qualifying structure event on the latest closed candle.",
                         color = AnalysisPanelMuted,
@@ -112,7 +127,7 @@ fun IctAnalysisPanel(
                 }
 
                 Text(
-                    text = "Candidate liquidity references: ${snapshot.liquidityReferences.size}",
+                    text = "Candidate liquidity references: ${displaySnapshot.liquidityReferences.size}",
                     color = AnalysisPanelPrimary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
@@ -127,7 +142,7 @@ fun IctAnalysisPanel(
                         fontSize = 11.sp
                     )
                 }
-                snapshot.notes.forEach { note ->
+                displaySnapshot.notes.forEach { note ->
                     Text(
                         text = note,
                         color = AnalysisPanelMuted,
