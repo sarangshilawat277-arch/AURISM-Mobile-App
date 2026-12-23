@@ -49,7 +49,7 @@ fun AurismCandleChart(
     modifier: Modifier = Modifier,
     maxVisibleCandles: Int = 60,
     analysisSnapshot: IctAnalysisSnapshot? = null,
-    chartTimeframe: String = analysisSnapshot?.timeframe.orEmpty()
+    chartTimeframe: String = analysisSnapshot?.timeframe.orEmpty(), resetViewKey: Int = 0
 ) {
     require(maxVisibleCandles in 10..250) {
         "Visible candle count must be between 10 and 250"
@@ -62,7 +62,7 @@ fun AurismCandleChart(
     val maxPanOffset = (candles.size - effectiveVisibleCandles).coerceAtLeast(0)
     val firstCandleTime = candles.firstOrNull()?.timestampMillis
     val lastCandleTime = candles.lastOrNull()?.timestampMillis
-    LaunchedEffect(candles.size, firstCandleTime, lastCandleTime, maxVisibleCandles) {
+    LaunchedEffect(candles.size, firstCandleTime, lastCandleTime, maxVisibleCandles, resetViewKey) {
         panOffset = panOffset.coerceIn(0, maxPanOffset)
         dragRemainder = 0f
         zoomFactor = 1f
