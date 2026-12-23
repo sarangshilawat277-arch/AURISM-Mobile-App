@@ -11,6 +11,14 @@ import kotlinx.coroutines.CancellationException
  * outage does not discard a valid candle series, and invalid candles are never
  * forwarded to the chart renderer or analysis engine.
  */
+enum class FeedConnectionStatus {
+    CONNECTED,
+    STALE,
+    UNAVAILABLE,
+    ERROR,
+    INVALID
+}
+
 data class MarketWorkspaceState(
     val symbol: String,
     val timeframe: String,
@@ -19,7 +27,9 @@ data class MarketWorkspaceState(
     val analysis: IctAnalysisSnapshot? = null,
     val quoteStatus: String = "Quote not loaded",
     val chartStatus: String = "Chart data not loaded",
-    val analysisStatus: String = "Analysis waiting for verified candles"
+    val analysisStatus: String = "Analysis waiting for verified candles",
+    val quoteConnectionStatus: FeedConnectionStatus = FeedConnectionStatus.UNAVAILABLE,
+    val chartConnectionStatus: FeedConnectionStatus = FeedConnectionStatus.UNAVAILABLE
 )
 
 class MarketWorkspaceLoader(
@@ -53,14 +63,28 @@ class MarketWorkspaceLoader(
                 val freshnessErrors = MarketDataValidator.validateQuoteFreshness(quote, nowMillis())
                 val allErrors = errors + freshnessErrors
                 if (allErrors.isEmpty() && quote.symbol.equals(symbol, ignoreCase = true)) {
-                    state.copy(quote = quote, quoteStatus = "Quote received · ${quote.source}")
+                    state.copy(
+                        quote = quote,
+                        quoteStatus = "Quote received · ${quote.source}",
+                        quoteConnectionStatus = FeedConnectionStatus.CONNECTED
+                    )
                 } else {
-                    state.copy(quoteStatus = "Quote rejected · " +
-                        (allErrors.ifEmpty { listOf("Provider returned a different instrument") }.joinToString()))
+                    state.copy(
+                        quoteStatus = "Quote rejected · " +
+                            (allErrors.ifEmpty { listOf("Provider returned a different instrument") }.joinToString()),
+                        quoteConnectionStatus = if (freshnessErrors.isNotEmpty()) FeedConnectionStatus.STALE
+                            else FeedConnectionStatus.INVALID
+                    )
                 }
             }
-            is MarketDataResult.Unavailable -> state.copy(quoteStatus = "Quote unavailable · ${quoteResult.reason}")
-            is MarketDataResult.Failure -> state.copy(quoteStatus = "Quote error · ${quoteResult.message}")
+            is MarketDataResult.Unavailable -> state.copy(
+                quoteStatus = "Quote unavailable · ${quoteResult.reason}",
+                quoteConnectionStatus = FeedConnectionStatus.UNAVAILABLE
+            )
+            is MarketDataResult.Failure -> state.copy(
+                quoteStatus = "Quote error · ${quoteResult.message}",
+                quoteConnectionStatus = FeedConnectionStatus.ERROR
+            )
         }
 
         val candleRequest = CandleRequest(symbol = symbol, timeframe = timeframe, limit = candleLimit)
@@ -79,7 +103,8 @@ class MarketWorkspaceLoader(
                 if (errors.isNotEmpty()) {
                     state.copy(
                         chartStatus = "Candles rejected · ${errors.first()}",
-                        analysisStatus = "Analysis blocked · candle validation failed"
+                        analysisStatus = "Analysis blocked · candle validation failed",
+                        chartConnectionStatus = FeedConnectionStatus.INVALID
                     )
                 } else {
                     when (val analysisResult = analysisEngine.analyse(symbol, timeframe, candles)) {
@@ -87,28 +112,33 @@ class MarketWorkspaceLoader(
                             candles = candles,
                             analysis = analysisResult.value,
                             chartStatus = "Verified candles · ${candles.size} bars",
-                            analysisStatus = "Analysis status · ${analysisResult.value.availability}"
+                            analysisStatus = "Analysis status · ${analysisResult.value.availability}",
+                            chartConnectionStatus = FeedConnectionStatus.CONNECTED
                         )
                         is MarketDataResult.Unavailable -> state.copy(
                             candles = candles,
                             chartStatus = "Verified candles · ${candles.size} bars",
-                            analysisStatus = "Analysis unavailable · ${analysisResult.reason}"
+                            analysisStatus = "Analysis unavailable · ${analysisResult.reason}",
+                            chartConnectionStatus = FeedConnectionStatus.CONNECTED
                         )
                         is MarketDataResult.Failure -> state.copy(
                             candles = candles,
                             chartStatus = "Verified candles · ${candles.size} bars",
-                            analysisStatus = "Analysis error · ${analysisResult.message}"
+                            analysisStatus = "Analysis error · ${analysisResult.message}",
+                            chartConnectionStatus = FeedConnectionStatus.CONNECTED
                         )
                     }
                 }
             }
             is MarketDataResult.Unavailable -> state.copy(
                 chartStatus = "Chart data unavailable · ${candleResult.reason}",
-                analysisStatus = "Analysis waiting for verified candles"
+                analysisStatus = "Analysis waiting for verified candles",
+                chartConnectionStatus = FeedConnectionStatus.UNAVAILABLE
             )
             is MarketDataResult.Failure -> state.copy(
                 chartStatus = "Chart data error · ${candleResult.message}",
-                analysisStatus = "Analysis waiting for verified candles"
+                analysisStatus = "Analysis waiting for verified candles",
+                chartConnectionStatus = FeedConnectionStatus.ERROR
             )
         }
     }
