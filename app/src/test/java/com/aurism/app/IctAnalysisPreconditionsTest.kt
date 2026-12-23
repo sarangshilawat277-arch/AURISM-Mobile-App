@@ -60,6 +60,36 @@ class IctAnalysisPreconditionsTest {
     }
 
     @Test
+    fun candleAgeExactlyAtFreshnessLimitIsAccepted() {
+        val latestTimestamp = candles().last().timestampMillis
+        val result = IctAnalysisPreconditions.evaluate(
+            symbol = "XAUUSD",
+            timeframe = "15m",
+            candles = candles(),
+            nowEpochMillis = latestTimestamp + 300_000L,
+            maximumDataAgeMillis = 300_000L
+        )
+
+        assertEquals(AnalysisAvailability.READY, result.availability)
+        assertTrue(result.canAnalyse)
+    }
+
+    @Test
+    fun candleAgeOneMillisecondBeyondFreshnessLimitIsStale() {
+        val latestTimestamp = candles().last().timestampMillis
+        val result = IctAnalysisPreconditions.evaluate(
+            symbol = "XAUUSD",
+            timeframe = "15m",
+            candles = candles(),
+            nowEpochMillis = latestTimestamp + 300_001L,
+            maximumDataAgeMillis = 300_000L
+        )
+
+        assertEquals(AnalysisAvailability.STALE_DATA, result.availability)
+        assertFalse(result.canAnalyse)
+    }
+
+    @Test
     fun malformedCandlesAreRejected() {
         val malformed = candles().toMutableList().also {
             it[5] = it[5].copy(high = 1_900.0)
