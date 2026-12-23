@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun AURISMDashboard() {
+fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
     var selectedTimeframe by remember { mutableStateOf("15m") }
     var chartMode by remember { mutableStateOf("AURISM") }
     var selectedCandleCount by remember { mutableIntStateOf(60) }
@@ -154,6 +154,9 @@ fun AURISMDashboard() {
                     Column {
                         Text("AURISM", color = White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                         Text("ICT DAY TRADING ASSISTANT", color = Muted, fontSize = 10.sp, letterSpacing = 1.4.sp)
+                    }
+                    TextButton(onClick = onExitDemo) {
+                        Text("Exit demo", color = Muted, fontSize = 11.sp)
                     }
                     Button(
                         onClick = { refreshWorkspace(selectedTimeframe) },

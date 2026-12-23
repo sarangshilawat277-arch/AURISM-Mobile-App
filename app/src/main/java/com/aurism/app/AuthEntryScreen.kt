@@ -48,7 +48,7 @@ private val AuthWhite = Color(0xFFF4F8FF)
 fun AURISMRoot() {
     var demoMode by remember { mutableStateOf(false) }
     if (demoMode) {
-        AURISMDashboard()
+        AURISMDashboard(onExitDemo = { demoMode = false })
     } else {
         AuthEntryScreen(onContinueDemo = { demoMode = true })
     }
