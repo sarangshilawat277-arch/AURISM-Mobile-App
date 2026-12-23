@@ -44,18 +44,20 @@ class MultiTimeframeWorkspaceLoaderTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun rejectsDuplicateTimeframes() = runBlocking {
-        val loader = MultiTimeframeWorkspaceLoader(
-            MarketWorkspaceLoader(UnavailableMarketDataRepository(), object : IctAnalysisEngine {
-                override suspend fun analyse(
-                    symbol: String,
-                    timeframe: String,
-                    candles: List<Candle>
-                ): MarketDataResult<com.aurism.app.IctAnalysisSnapshot> =
-                    MarketDataResult.Unavailable("Not used")
-            })
-        )
-        loader.refreshAll("XAUUSD", listOf("15m", "15m"))
+    fun rejectsDuplicateTimeframes() {
+        runBlocking {
+            val loader = MultiTimeframeWorkspaceLoader(
+                MarketWorkspaceLoader(UnavailableMarketDataRepository(), object : IctAnalysisEngine {
+                    override suspend fun analyse(
+                        symbol: String,
+                        timeframe: String,
+                        candles: List<Candle>
+                    ): MarketDataResult<com.aurism.app.IctAnalysisSnapshot> =
+                        MarketDataResult.Unavailable("Not used")
+                })
+            )
+            loader.refreshAll("XAUUSD", listOf("15m", "15m"))
+        }
     }
 
     @Test
