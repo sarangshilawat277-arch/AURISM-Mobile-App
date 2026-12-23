@@ -88,6 +88,30 @@ class MarketDataValidatorTest {
     }
 
     @Test
+    fun acceptsFutureTimestampWithinToleranceNearLongBoundary() {
+        val quote = MarketQuote("XAUUSD", 2049.0, 2049.5, 2049.2, Long.MAX_VALUE, "test-provider")
+
+        assertTrue(
+            MarketDataValidator.validateQuoteFreshness(
+                quote,
+                nowMillis = Long.MAX_VALUE - 2_000L
+            ).isEmpty()
+        )
+    }
+
+    @Test
+    fun rejectsFutureTimestampBeyondToleranceNearLongBoundary() {
+        val quote = MarketQuote("XAUUSD", 2049.0, 2049.5, 2049.2, Long.MAX_VALUE, "test-provider")
+
+        assertTrue(
+            MarketDataValidator.validateQuoteFreshness(
+                quote,
+                nowMillis = Long.MAX_VALUE - 10_000L
+            ).contains("Quote timestamp is ahead of the current time")
+        )
+    }
+
+    @Test
     fun acceptsValidQuote() {
         val quote = MarketQuote(
             symbol = "XAUUSD",
