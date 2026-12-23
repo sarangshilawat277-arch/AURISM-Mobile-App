@@ -39,7 +39,7 @@ private val White = Color(0xFFF4F8FF)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { AURISMDashboard() } }
+        setContent { MaterialTheme { AURISMRoot() } }
     }
 }
 
