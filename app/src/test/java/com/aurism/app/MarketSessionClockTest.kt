@@ -106,6 +106,67 @@ class MarketSessionClockTest {
         assertTrue(snapshot.activeSessions.contains("New York"))
     }
 
+
+    @Test
+    fun tokyoSessionOpensAtNineAmLocalTime() {
+        val snapshot = MarketSessionClock.snapshot(
+            Instant.parse("2026-12-22T00:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+
+        assertTrue(snapshot.activeSessions.contains("Tokyo"))
+    }
+
+    @Test
+    fun tokyoSessionIsClosedAtSixPmLocalTime() {
+        val snapshot = MarketSessionClock.snapshot(
+            Instant.parse("2026-12-22T09:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+
+        assertFalse(snapshot.activeSessions.contains("Tokyo"))
+    }
+
+    @Test
+    fun londonSessionOpensAtEightAmLocalTime() {
+        val snapshot = MarketSessionClock.snapshot(
+            Instant.parse("2026-12-22T08:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+
+        assertTrue(snapshot.activeSessions.contains("London"))
+    }
+
+    @Test
+    fun londonSessionIsClosedAtFivePmLocalTime() {
+        val snapshot = MarketSessionClock.snapshot(
+            Instant.parse("2026-12-22T17:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+
+        assertFalse(snapshot.activeSessions.contains("London"))
+    }
+
+    @Test
+    fun newYorkSessionOpensAtEightAmLocalTime() {
+        val snapshot = MarketSessionClock.snapshot(
+            Instant.parse("2026-12-22T13:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+
+        assertTrue(snapshot.activeSessions.contains("New York"))
+    }
+
+    @Test
+    fun newYorkSessionIsClosedAtFivePmLocalTime() {
+        val snapshot = MarketSessionClock.snapshot(
+            Instant.parse("2026-12-22T22:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+
+        assertFalse(snapshot.activeSessions.contains("New York"))
+    }
+
     @Test
     fun calculatesNextSessionOpenInDisplayTimezone() {
         val snapshot = MarketSessionClock.snapshot(
