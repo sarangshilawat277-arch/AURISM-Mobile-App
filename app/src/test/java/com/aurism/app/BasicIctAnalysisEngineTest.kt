@@ -78,4 +78,36 @@ class BasicIctAnalysisEngineTest {
         assertEquals(AnalysisAvailability.STALE_DATA, snapshot.availability)
         assertTrue(snapshot.structureEvents.isEmpty())
     }
+
+    @Test
+    fun detectsEqualHighsWithinConfiguredTolerance() = runBlocking {
+        val data = series(false, false).toMutableList()
+        listOf(8, 20).forEach { index -> data[index] = data[index].copy(high = 2_015.0) }
+        val engine = BasicIctAnalysisEngine(
+            nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L },
+            equalLevelTolerancePrice = 0.5
+        )
+        val result = engine.analyse("XAUUSD", "15m", data)
+        assertTrue(result is MarketDataResult.Success)
+        val snapshot = (result as MarketDataResult.Success).value
+        assertTrue(snapshot.liquidityReferences.any {
+            it.type == LiquidityType.EQUAL_HIGHS && it.zone.lowerPrice == 2_015.0
+        })
+    }
+
+    @Test
+    fun detectsEqualLowsWithinConfiguredTolerance() = runBlocking {
+        val data = series(false, false).toMutableList()
+        listOf(8, 20).forEach { index -> data[index] = data[index].copy(low = 1_990.0) }
+        val engine = BasicIctAnalysisEngine(
+            nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L }
+        )
+        val result = engine.analyse("XAUUSD", "15m", data)
+        assertTrue(result is MarketDataResult.Success)
+        val snapshot = (result as MarketDataResult.Success).value
+        assertTrue(snapshot.liquidityReferences.any {
+            it.type == LiquidityType.EQUAL_LOWS && it.zone.lowerPrice == 1_990.0
+        })
+    }
+
 }
