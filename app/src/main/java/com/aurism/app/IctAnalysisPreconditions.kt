@@ -60,6 +60,14 @@ object IctAnalysisPreconditions {
             )
         }
 
+        if (!candles.last().isClosed) {
+            return IctAnalysisReadiness(
+                AnalysisAvailability.SOURCE_UNAVAILABLE,
+                candles.size,
+                listOf("Latest candle is still forming; analysis waits for a confirmed candle close")
+            )
+        }
+
         val latestTimestamp = candles.last().timestampMillis
         if (latestTimestamp > nowEpochMillis) {
             return IctAnalysisReadiness(
