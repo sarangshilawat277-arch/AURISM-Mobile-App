@@ -20,6 +20,26 @@ class IctAnalysisModelsTest {
         explanation = "Test evidence only"
     )
 
+    private fun snapshot(timeframe: String, availability: AnalysisAvailability) = IctAnalysisSnapshot(
+        symbol = "XAUUSD",
+        timeframe = timeframe,
+        availability = availability,
+        structureEvents = emptyList(),
+        liquidityReferences = emptyList(),
+        evaluatedAtEpochMillis = 1_700_000_000_000L
+    )
+
+    @Test
+    fun overlaysRequireReadySnapshotForSelectedTimeframe() {
+        assertTrue(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.READY), "15m"))
+        assertFalse(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.READY), "1H"))
+        assertFalse(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.STALE_DATA), "15m"))
+        assertFalse(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.INSUFFICIENT_DATA), "15m"))
+        assertFalse(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.SOURCE_UNAVAILABLE), "15m"))
+        assertFalse(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.READY), ""))
+        assertFalse(canRenderIctOverlays(null, "15m"))
+    }
+
     @Test
     fun bosRequiresBothCloseAndDisplacement() {
         assertTrue(bosEvent(true, true).meetsBosEvidenceRule)
