@@ -396,4 +396,35 @@ class BasicIctAnalysisEngineTest {
         assertEquals(AnalysisAvailability.SOURCE_UNAVAILABLE, snapshot.availability)
         assertTrue(snapshot.structureEvents.isEmpty())
     }
+
+    @Test
+    fun keepsTwoDistinctEqualHighClustersSeparate() = runBlocking {
+        val data = series(false, false).toMutableList()
+        mapOf(
+            5 to 2_015.0,
+            10 to 2_020.0,
+            15 to 2_015.2,
+            20 to 2_020.2
+        ).forEach { (index, high) ->
+            data[index] = data[index].copy(high = high)
+        }
+        val engine = BasicIctAnalysisEngine(
+            nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L },
+            equalLevelTolerancePrice = 0.5
+        )
+
+        val result = engine.analyse("XAUUSD", "15m", data)
+
+        assertTrue(result is MarketDataResult.Success)
+        val equalHighs = (result as MarketDataResult.Success).value.liquidityReferences
+            .filter { it.type == LiquidityType.EQUAL_HIGHS }
+        assertEquals(2, equalHighs.size)
+        assertTrue(equalHighs.any {
+            it.zone.lowerPrice == 2_015.0 && it.zone.upperPrice == 2_015.2
+        })
+        assertTrue(equalHighs.any {
+            it.zone.lowerPrice == 2_020.0 && it.zone.upperPrice == 2_020.2
+        })
+    }
+
 }
