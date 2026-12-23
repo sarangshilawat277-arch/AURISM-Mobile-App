@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
 import com.aurism.app.data.Candle
+import com.aurism.app.data.FeedConnectionStatus
 import com.aurism.app.data.MarketWorkspaceLoader
 import com.aurism.app.data.MultiTimeframeWorkspaceLoader
 import com.aurism.app.data.MultiTimeframeWorkspaceState
@@ -45,6 +46,8 @@ fun AURISMDashboard() {
     var chartMode by remember { mutableStateOf("AURISM") }
     var selectedCandleCount by remember { mutableIntStateOf(60) }
     var refreshMessage by remember { mutableStateOf("Data provider not connected") }
+    var quoteHealth by remember { mutableStateOf(FeedConnectionStatus.UNAVAILABLE) }
+    var chartHealth by remember { mutableStateOf(FeedConnectionStatus.UNAVAILABLE) }
     var candles by remember { mutableStateOf<List<Candle>>(emptyList()) }
     var analysisSnapshot by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
     var refreshRequestId by remember { mutableStateOf(0) }
@@ -63,6 +66,8 @@ fun AURISMDashboard() {
         val cachedWorkspace = multiTimeframeState.workspaceFor(timeframe)
         candles = cachedWorkspace?.candles.orEmpty()
         analysisSnapshot = cachedWorkspace?.analysis
+        quoteHealth = cachedWorkspace?.quoteConnectionStatus ?: FeedConnectionStatus.UNAVAILABLE
+        chartHealth = cachedWorkspace?.chartConnectionStatus ?: FeedConnectionStatus.UNAVAILABLE
         refreshMessage = cachedWorkspace?.let {
             "${it.quoteStatus} · ${it.chartStatus} · ${it.analysisStatus}"
         } ?: "Loading XAUUSD · $timeframe"
@@ -84,6 +89,8 @@ fun AURISMDashboard() {
                     if (state != null) {
                         candles = state.candles
                         analysisSnapshot = state.analysis
+                        quoteHealth = state.quoteConnectionStatus
+                        chartHealth = state.chartConnectionStatus
                         refreshMessage = "${state.quoteStatus} · ${state.chartStatus} · ${state.analysisStatus}"
                     }
                     isRefreshing = false
@@ -91,6 +98,7 @@ fun AURISMDashboard() {
             } catch (error: Exception) {
                 if (requestId == refreshRequestId) {
                     refreshMessage = "Refresh failed · ${error.message ?: "Unexpected error"}"
+                    chartHealth = FeedConnectionStatus.ERROR
                     isRefreshing = false
                 }
             }
@@ -139,6 +147,10 @@ fun AURISMDashboard() {
                         Text("Market feed not connected", color = White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                         Text("Live prices will appear only after a permitted data source is configured.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
                         Text(refreshMessage, color = ElectricBlue, fontSize = 11.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FeedHealthChip(label = "QUOTE", status = quoteHealth)
+                            FeedHealthChip(label = "CHART", status = chartHealth)
+                        }
                     }
                 }
 
@@ -251,6 +263,25 @@ private fun IctTile(title: String, subtitle: String, status: String) {
             Text(title, color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(subtitle, color = Muted, fontSize = 12.sp)
             Text(status, color = ElectricBlue, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun FeedHealthChip(label: String, status: FeedConnectionStatus) {
+    val statusColor = when (status) {
+        FeedConnectionStatus.CONNECTED -> Color(0xFF35C98A)
+        FeedConnectionStatus.STALE, FeedConnectionStatus.INVALID -> Color(0xFFFFB547)
+        FeedConnectionStatus.UNAVAILABLE, FeedConnectionStatus.ERROR -> Color(0xFFFF6B78)
+    }
+    Surface(color = statusColor.copy(alpha = 0.13f), shape = RoundedCornerShape(8.dp)) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(color = statusColor, shape = RoundedCornerShape(50.dp), modifier = Modifier.size(6.dp)) {}
+            Text("$label · $status", color = statusColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
