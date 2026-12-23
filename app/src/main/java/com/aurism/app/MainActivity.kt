@@ -152,7 +152,8 @@ fun AURISMDashboard() {
                             AurismCandleChart(
                                 candles = candles,
                                 maxVisibleCandles = selectedCandleCount,
-                                analysisSnapshot = analysisSnapshot
+                                analysisSnapshot = analysisSnapshot,
+                                chartTimeframe = selectedTimeframe
                             )
                             Text("Candles visible", color = Muted, fontSize = 11.sp)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
