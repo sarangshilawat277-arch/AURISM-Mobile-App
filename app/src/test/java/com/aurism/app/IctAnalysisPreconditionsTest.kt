@@ -91,4 +91,18 @@ class IctAnalysisPreconditionsTest {
         assertEquals(AnalysisAvailability.INSUFFICIENT_DATA, result.availability)
         assertFalse(result.canAnalyse)
     }
+
+    @Test
+    fun formingLatestCandleIsRejectedUntilCloseIsConfirmed() {
+        val forming = candles().toMutableList().also {
+            it[it.lastIndex] = it.last().copy(isClosed = false)
+        }
+        val result = IctAnalysisPreconditions.evaluate(
+            "XAUUSD", "15m", forming, 3_000_000L, 300_000L
+        )
+        assertEquals(AnalysisAvailability.SOURCE_UNAVAILABLE, result.availability)
+        assertFalse(result.canAnalyse)
+        assertTrue(result.notes.single().contains("still forming"))
+    }
+
 }
