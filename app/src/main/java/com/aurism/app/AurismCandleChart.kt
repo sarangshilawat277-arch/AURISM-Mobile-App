@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,13 +52,17 @@ fun AurismCandleChart(
     }
     var panOffset by remember { mutableIntStateOf(0) }
     var dragRemainder by remember { mutableFloatStateOf(0f) }
-    val maxPanOffset = (candles.size - maxVisibleCandles).coerceAtLeast(0)
+    var zoomFactor by remember { mutableFloatStateOf(1f) }
+    val effectiveVisibleCandles = (maxVisibleCandles / zoomFactor)
+        .toInt().coerceIn(10, 250)
+    val maxPanOffset = (candles.size - effectiveVisibleCandles).coerceAtLeast(0)
     LaunchedEffect(candles.size, maxVisibleCandles) {
         panOffset = panOffset.coerceIn(0, maxPanOffset)
         dragRemainder = 0f
+        zoomFactor = 1f
     }
-    val startIndex = (candles.size - maxVisibleCandles - panOffset).coerceAtLeast(0)
-    val visibleCandles = candles.drop(startIndex).take(maxVisibleCandles)
+    val startIndex = (candles.size - effectiveVisibleCandles - panOffset).coerceAtLeast(0)
+    val visibleCandles = candles.drop(startIndex).take(effectiveVisibleCandles)
     val minPrice = visibleCandles.minOfOrNull { it.low }
     val maxPrice = visibleCandles.maxOfOrNull { it.high }
     val latestClose = visibleCandles.lastOrNull()?.close
@@ -67,15 +71,21 @@ fun AurismCandleChart(
         modifier = modifier.fillMaxWidth().height(230.dp)
             .background(ChartBackground).padding(8.dp)
             .pointerInput(candles.size, maxVisibleCandles) {
-                detectDragGestures(
-                    onDragStart = { dragRemainder = 0f }
-                ) { change, dragAmount ->
-                    change.consume()
-                    val slotWidth = ((size.width - 66.dp.toPx()) / maxVisibleCandles).coerceAtLeast(1f)
-                    dragRemainder += dragAmount.x
+                detectTransformGestures { _, pan, zoomChange, _ ->
+                    val nextZoom = (zoomFactor * zoomChange).coerceIn(0.4f, 4f)
+                    if (nextZoom != zoomFactor) {
+                        zoomFactor = nextZoom
+                        panOffset = panOffset.coerceIn(
+                            0, (candles.size - (maxVisibleCandles / zoomFactor).toInt().coerceIn(10, 250)).coerceAtLeast(0)
+                        )
+                    }
+                    val visibleCount = (maxVisibleCandles / zoomFactor).toInt().coerceIn(10, 250)
+                    val slotWidth = ((size.width - 66.dp.toPx()) / visibleCount).coerceAtLeast(1f)
+                    dragRemainder += -pan.x
                     val candleShift = (dragRemainder / slotWidth).toInt()
                     if (candleShift != 0) {
-                        panOffset = (panOffset + candleShift).coerceIn(0, maxPanOffset)
+                        val maxOffset = (candles.size - visibleCount).coerceAtLeast(0)
+                        panOffset = (panOffset + candleShift).coerceIn(0, maxOffset)
                         dragRemainder -= candleShift * slotWidth
                     }
                 }
