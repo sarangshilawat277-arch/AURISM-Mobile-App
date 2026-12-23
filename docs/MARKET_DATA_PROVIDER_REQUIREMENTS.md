@@ -6,6 +6,7 @@ AURISM must not display live XAUUSD prices until a provider is selected and its 
 
 - Explicit XAUUSD instrument coverage (not an unrelated gold benchmark or delayed reference price).
 - Clear quote timestamp and documented update frequency.
+- Explicit candle-open/candle-close timestamp semantics and a reliable closed-candle indicator; forming candles must not be marked closed.
 - OHLC candle history for 1m, 5m, 15m, 1H, 4H, and 1D.
 - A documented streaming option or a clearly stated polling interval.
 - Stable symbol mapping, timezone rules, and candle-boundary definitions.
@@ -29,8 +30,9 @@ A provider is eligible for implementation only after:
 1. Its official documentation identifies the exact XAUUSD feed and data type.
 2. Its current terms permit the intended display and distribution model.
 3. Quote and candle payloads pass `MarketDataValidator`.
-4. Stale, missing, malformed, and rate-limited responses are surfaced as unavailable rather than replaced with invented prices.
-5. API credentials are not committed to the public repository or embedded as permanent client-side secrets.
+4. The provider explicitly confirms candle closure; AURISM rejects a still-forming latest candle for ICT structure analysis.
+5. Stale, missing, malformed, and rate-limited responses are surfaced as unavailable rather than replaced with invented prices.
+6. API credentials are not committed to the public repository or embedded as permanent client-side secrets.
 
 ## Chart-library separation
 
