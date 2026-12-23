@@ -20,6 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aurism.app.data.Candle
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 private val ChartBackground = Color(0xFF081426)
@@ -51,7 +53,7 @@ fun AurismCandleChart(
             val left = 8.dp.toPx()
             val right = size.width - 8.dp.toPx()
             val top = 27.dp.toPx()
-            val bottom = size.height - 8.dp.toPx()
+            val bottom = size.height - 29.dp.toPx()
             val plotWidth = right - left
             val plotHeight = bottom - top
 
@@ -111,9 +113,19 @@ fun AurismCandleChart(
                     Text(formatPrice(latestClose), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
+            Row(
+                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
+            ) {
+                Text(formatTime(visibleCandles.first().timestampMillis), color = ChartText, fontSize = 9.sp)
+                Text(formatTime(visibleCandles.last().timestampMillis), color = ChartText, fontSize = 9.sp)
+            }
         }
     }
 }
 
 private fun formatPrice(value: Double?): String =
     value?.let { String.format(Locale.US, "%.2f", it) } ?: "—"
+
+private fun formatTime(timestampMillis: Long): String =
+    SimpleDateFormat("dd MMM · HH:mm", Locale.getDefault()).format(Date(timestampMillis))
