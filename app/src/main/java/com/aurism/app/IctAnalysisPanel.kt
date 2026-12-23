@@ -93,7 +93,7 @@ fun IctAnalysisPanel(
                         fontSize = 12.sp
                     )
                 } else {
-                    snapshot.structureEvents.forEach { event ->
+                    displaySnapshot.structureEvents.forEach { event ->
                         Text(
                             text = "${event.type} · ${event.direction}",
                             color = AnalysisPanelPrimary,
@@ -132,7 +132,7 @@ fun IctAnalysisPanel(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
                 )
-                snapshot.liquidityReferences.forEach { level ->
+                displaySnapshot.liquidityReferences.forEach { level ->
                     val lower = formatAnalysisPrice(level.zone.lowerPrice)
                     val upper = formatAnalysisPrice(level.zone.upperPrice)
                     val range = if (level.zone.lowerPrice == level.zone.upperPrice) lower else "$lower–$upper"
