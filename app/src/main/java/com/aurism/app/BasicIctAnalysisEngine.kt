@@ -15,13 +15,15 @@ class BasicIctAnalysisEngine(
     private val nowMillis: () -> Long,
     private val minimumCandles: Int = 30,
     private val maximumDataAgeMillis: Long = 120_000L,
-    private val displacementMultiple: Double = 1.5
+    private val displacementMultiple: Double = 1.5,
+    private val equalLevelTolerancePrice: Double = 0.5
 ) : IctAnalysisEngine {
 
     init {
         require(minimumCandles >= 7)
         require(maximumDataAgeMillis > 0L)
         require(displacementMultiple > 0.0 && displacementMultiple.isFinite())
+        require(equalLevelTolerancePrice >= 0.0 && equalLevelTolerancePrice.isFinite())
     }
 
     override suspend fun analyse(
@@ -46,7 +48,7 @@ class BasicIctAnalysisEngine(
                     timeframe = timeframe.ifBlank { "UNKNOWN" },
                     availability = readiness.availability,
                     structureEvents = emptyList(),
-                    liquidityReferences = emptyList(),
+                    liquidityReferences = liquidity,
                     evaluatedAtEpochMillis = evaluatedAt,
                     notes = readiness.notes
                 )
@@ -94,11 +96,13 @@ class BasicIctAnalysisEngine(
             else -> null
         }
 
+        val liquidity = findLiquidityReferences(prior, timeframe)
+
         val notes = buildList {
             add("Input data passed validation and freshness checks.")
             add("BOS requires both a close beyond a confirmed swing and displacement.")
             if (event == null) add("No qualifying BOS found on the latest candle.")
-            add("CHOCH, MSS, and liquidity mapping are not implemented in this engine yet.")
+            add("Liquidity references are candidate swing/equal-level observations, not guaranteed resting orders.")
             add("This is an educational structure observation, not a trade signal.")
         }
 
@@ -113,6 +117,53 @@ class BasicIctAnalysisEngine(
                 notes = notes
             )
         )
+    }
+
+    private fun findLiquidityReferences(candles: List<Candle>, timeframe: String): List<LiquidityReference> {
+        val highs = findSwingPoints(candles, true)
+        val lows = findSwingPoints(candles, false)
+        val result = mutableListOf<LiquidityReference>()
+        highs.lastOrNull()?.let {
+            result += LiquidityReference(LiquidityType.PREVIOUS_HIGH, PriceZone(it.high, it.high),
+                timeframe, "Most recent confirmed swing high")
+        }
+        lows.lastOrNull()?.let {
+            result += LiquidityReference(LiquidityType.PREVIOUS_LOW, PriceZone(it.low, it.low),
+                timeframe, "Most recent confirmed swing low")
+        }
+        addEqualLevels(highs.map { it.high }, LiquidityType.EQUAL_HIGHS, timeframe, result)
+        addEqualLevels(lows.map { it.low }, LiquidityType.EQUAL_LOWS, timeframe, result)
+        return result.distinctBy { Triple(it.type, it.zone.lowerPrice, it.zone.upperPrice) }
+    }
+
+    private fun addEqualLevels(
+        prices: List<Double>,
+        type: LiquidityType,
+        timeframe: String,
+        output: MutableList<LiquidityReference>
+    ) {
+        for (i in prices.indices) for (j in i + 1 until prices.size) {
+            val a = prices[i]
+            val b = prices[j]
+            if (abs(a - b) <= equalLevelTolerancePrice) {
+                output += LiquidityReference(
+                    type, PriceZone(minOf(a, b), maxOf(a, b)), timeframe,
+                    "Two confirmed swing points within configured price tolerance"
+                )
+            }
+        }
+    }
+
+    private fun findSwingPoints(candles: List<Candle>, isHigh: Boolean): List<Candle> {
+        if (candles.size < 5) return emptyList()
+        return (2..candles.lastIndex - 2).mapNotNull { index ->
+            val candidate = candles[index]
+            val neighbours = candles.subList(index - 2, index) +
+                candles.subList(index + 1, index + 3)
+            val swing = if (isHigh) neighbours.all { candidate.high > it.high }
+                else neighbours.all { candidate.low < it.low }
+            if (swing) candidate else null
+        }
     }
 
     private fun findLatestSwing(candles: List<Candle>, isHigh: Boolean): Candle? {
