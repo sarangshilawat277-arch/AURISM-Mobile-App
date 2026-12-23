@@ -16,7 +16,8 @@ class BasicIctAnalysisEngineTest {
                 open = 2_000.0,
                 high = 2_009.0,
                 low = 1_999.0,
-                close = 2_008.0
+                close = 2_008.0,
+                isClosed = true
             )
         }.toMutableList()
 
@@ -33,7 +34,8 @@ class BasicIctAnalysisEngineTest {
             open = finalOpen,
             high = maxOf(finalOpen, finalClose) + 1.0,
             low = minOf(finalOpen, finalClose) - 1.0,
-            close = finalClose
+            close = finalClose,
+            isClosed = true
         )
         return candles
     }
