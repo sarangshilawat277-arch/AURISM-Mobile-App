@@ -1,5 +1,6 @@
 package com.aurism.app.data
 
+import com.aurism.app.AnalysisAvailability
 import com.aurism.app.IctAnalysisEngine
 import com.aurism.app.IctAnalysisSnapshot
 import kotlinx.coroutines.CancellationException
@@ -111,9 +112,13 @@ class MarketWorkspaceLoader(
                         is MarketDataResult.Success -> state.copy(
                             candles = candles,
                             analysis = analysisResult.value,
-                            chartStatus = "Verified candles · ${candles.size} bars",
+                            chartStatus = if (analysisResult.value.availability == AnalysisAvailability.STALE_DATA)
+                                "Stale candles · ${candles.size} bars received"
+                            else "Verified candles · ${candles.size} bars",
                             analysisStatus = "Analysis status · ${analysisResult.value.availability}",
-                            chartConnectionStatus = FeedConnectionStatus.CONNECTED
+                            chartConnectionStatus = if (analysisResult.value.availability == AnalysisAvailability.STALE_DATA)
+                                FeedConnectionStatus.STALE
+                            else FeedConnectionStatus.CONNECTED
                         )
                         is MarketDataResult.Unavailable -> state.copy(
                             candles = candles,
