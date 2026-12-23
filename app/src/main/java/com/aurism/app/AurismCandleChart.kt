@@ -45,7 +45,8 @@ private val ChartText = Color(0xFF9FB2C9)
 fun AurismCandleChart(
     candles: List<Candle>,
     modifier: Modifier = Modifier,
-    maxVisibleCandles: Int = 60
+    maxVisibleCandles: Int = 60,
+    analysisSnapshot: IctAnalysisSnapshot? = null
 ) {
     require(maxVisibleCandles in 10..250) {
         "Visible candle count must be between 10 and 250"
@@ -141,6 +142,74 @@ fun AurismCandleChart(
                     val bodyBottom = maxOf(yFor(candle.open), yFor(candle.close))
                     val bodyHeight = (bodyBottom - bodyTop).coerceAtLeast(1.5.dp.toPx())
                     drawRect(candleColor, Offset(x - bodyWidth / 2f, bodyTop), Size(bodyWidth, bodyHeight))
+                }
+
+                // Draw ICT reference zones only when the supplied analysis matches this chart.
+                if (analysisSnapshot?.timeframe != null) {
+                    val levelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        textSize = 9.dp.toPx()
+                        typeface = android.graphics.Typeface.create(
+                            android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD
+                        )
+                    }
+                    analysisSnapshot.liquidityReferences.forEach { level ->
+                        val zoneLow = level.zone.lowerPrice
+                        val zoneHigh = level.zone.upperPrice
+                        if (zoneHigh >= chartLow && zoneLow <= chartHigh) {
+                            val levelColor = when (level.type) {
+                                LiquidityType.PREVIOUS_HIGH -> android.graphics.Color.rgb(255, 194, 102)
+                                LiquidityType.PREVIOUS_LOW -> android.graphics.Color.rgb(32, 201, 151)
+                                LiquidityType.EQUAL_HIGHS -> android.graphics.Color.rgb(190, 145, 255)
+                                LiquidityType.EQUAL_LOWS -> android.graphics.Color.rgb(85, 170, 255)
+                            }
+                            val yTop = yFor(zoneHigh)
+                            val yBottom = yFor(zoneLow)
+                            drawRect(
+                                color = Color(levelColor).copy(alpha = 0.10f),
+                                topLeft = Offset(left, yTop),
+                                size = Size(plotWidth, (yBottom - yTop).coerceAtLeast(1.dp.toPx()))
+                            )
+                            drawLine(
+                                color = Color(levelColor).copy(alpha = 0.9f),
+                                start = Offset(left, (yTop + yBottom) / 2f),
+                                end = Offset(right, (yTop + yBottom) / 2f),
+                                strokeWidth = 1.dp.toPx(),
+                                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                                    floatArrayOf(4.dp.toPx(), 3.dp.toPx())
+                                )
+                            )
+                            levelPaint.color = levelColor
+                            val label = when (level.type) {
+                                LiquidityType.PREVIOUS_HIGH -> "PREV HIGH"
+                                LiquidityType.PREVIOUS_LOW -> "PREV LOW"
+                                LiquidityType.EQUAL_HIGHS -> "EQH"
+                                LiquidityType.EQUAL_LOWS -> "EQL"
+                            }
+                            drawContext.canvas.nativeCanvas.drawText(
+                                label, left + 4.dp.toPx(),
+                                (yTop - 3.dp.toPx()).coerceAtLeast(top + levelPaint.textSize),
+                                levelPaint
+                            )
+                        }
+                    }
+                    analysisSnapshot.structureEvents.forEach { event ->
+                        if (event.referencePrice in chartLow..chartHigh) {
+                            val y = yFor(event.referencePrice)
+                            drawLine(
+                                color = Color(0xFF258BFF),
+                                start = Offset(left, y),
+                                end = Offset(right, y),
+                                strokeWidth = 1.8.dp.toPx()
+                            )
+                            levelPaint.color = android.graphics.Color.rgb(37, 139, 255)
+                            drawContext.canvas.nativeCanvas.drawText(
+                                "${event.type} ${event.direction}",
+                                left + 4.dp.toPx(),
+                                (y - 4.dp.toPx()).coerceAtLeast(top + levelPaint.textSize),
+                                levelPaint
+                            )
+                        }
+                    }
                 }
 
                 latestClose?.let { close ->
