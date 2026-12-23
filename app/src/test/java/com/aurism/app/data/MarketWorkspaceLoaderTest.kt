@@ -82,7 +82,7 @@ class MarketWorkspaceLoaderTest {
             }
         }
 
-        val state = MarketWorkspaceLoader(repository, engine).refresh("XAUUSD", "15m")
+        val state = MarketWorkspaceLoader(repository, engine, nowMillis = { 1_700_000_000_000L }).refresh("XAUUSD", "15m")
 
         assertEquals(candles, receivedCandles)
         assertEquals(candles, state.candles)
@@ -123,6 +123,39 @@ class MarketWorkspaceLoaderTest {
         assertEquals(0, analysisCalls)
         assertTrue(state.chartStatus.contains("rejected"))
         assertTrue(state.analysisStatus.contains("blocked"))
+    }
+
+    @Test
+    fun staleQuoteIsRejectedWithoutDiscardingValidCandles() = runBlocking {
+        val candles = validCandles()
+        val repository = object : MarketDataRepository {
+            override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> =
+                MarketDataResult.Success(
+                    MarketQuote(symbol, 2000.0, 2000.5, 2000.25, 1_000L, "test-fixture")
+                )
+
+            override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> =
+                MarketDataResult.Success(candles)
+        }
+        val engine = object : IctAnalysisEngine {
+            override suspend fun analyse(
+                symbol: String,
+                timeframe: String,
+                candles: List<Candle>
+            ): MarketDataResult<IctAnalysisSnapshot> =
+                MarketDataResult.Unavailable("Analysis fixture")
+        }
+
+        val state = MarketWorkspaceLoader(
+            repository = repository,
+            analysisEngine = engine,
+            nowMillis = { 1_700_000_000_000L }
+        ).refresh("XAUUSD", "15m")
+
+        assertNull(state.quote)
+        assertTrue(state.quoteStatus.contains("Quote is stale"))
+        assertEquals(candles, state.candles)
+        assertTrue(state.chartStatus.contains("Verified candles"))
     }
 
     @Test(expected = IllegalArgumentException::class)
