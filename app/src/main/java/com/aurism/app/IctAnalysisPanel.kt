@@ -1,0 +1,171 @@
+package com.aurism.app
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Locale
+
+private val AnalysisPanelBackground = Color(0xFF11233B)
+private val AnalysisPanelPrimary = Color(0xFFF4F8FF)
+private val AnalysisPanelMuted = Color(0xFF9FB2C9)
+private val AnalysisPanelAccent = Color(0xFF258BFF)
+private val AnalysisPanelPositive = Color(0xFF20C997)
+private val AnalysisPanelWarning = Color(0xFFFFC266)
+
+/**
+ * Data-driven presentation for an analysis snapshot.
+ *
+ * A null snapshot is an explicit unavailable state; the panel never inserts
+ * example prices, inferred events, or placeholder signals.
+ */
+@Composable
+fun IctAnalysisPanel(
+    snapshot: IctAnalysisSnapshot?,
+    selectedTimeframe: String,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = AnalysisPanelBackground),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text(
+                text = "ICT analysis",
+                color = AnalysisPanelPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            val displaySnapshot = snapshot?.takeIf {
+                canRenderIctOverlays(it, selectedTimeframe)
+            }
+            val currentEvents = displaySnapshot?.structureEvents
+                ?.filter { it.timeframe == selectedTimeframe }
+                .orEmpty()
+            val currentLiquidity = displaySnapshot?.liquidityReferences
+                ?.filter { it.timeframe == selectedTimeframe }
+                .orEmpty()
+
+            if (displaySnapshot == null) {
+                if (snapshot != null) {
+                    Text(
+                        text = if (snapshot.timeframe != selectedTimeframe)
+                            "Waiting for $selectedTimeframe analysis"
+                        else "Analysis unavailable · ${snapshot.availability}",
+                        color = AnalysisPanelWarning,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Text(
+                    text = "No current ${selectedTimeframe} snapshot",
+                    color = AnalysisPanelAccent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "Structure events and liquidity levels stay hidden until validated, closed candles are available for this timeframe.",
+                    color = AnalysisPanelMuted,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp
+                )
+            } else {
+                Text(
+                    text = "${displaySnapshot.symbol} · ${displaySnapshot.timeframe} · ${displaySnapshot.availability}",
+                    color = AnalysisPanelAccent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                if (currentEvents.isEmpty()) {
+                    Text(
+                        text = "No qualifying structure event on the latest closed candle.",
+                        color = AnalysisPanelMuted,
+                        fontSize = 12.sp
+                    )
+                } else {
+                    currentEvents.forEach { event ->
+                        Text(
+                            text = "${event.type} · ${event.direction}",
+                            color = AnalysisPanelPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Reference level: ${formatAnalysisPrice(event.referencePrice)}",
+                            color = AnalysisPanelMuted,
+                            fontSize = 11.sp
+                        )
+                        Text(
+                            text = "Close confirmation: ${if (event.closeConfirmed) "Confirmed" else "Not confirmed"}",
+                            color = if (event.closeConfirmed) AnalysisPanelPositive else AnalysisPanelWarning,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Displacement: ${if (event.displacementConfirmed) "Confirmed" else "Not confirmed"}",
+                            color = if (event.displacementConfirmed) AnalysisPanelPositive else AnalysisPanelWarning,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = event.explanation,
+                            color = AnalysisPanelMuted,
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Candidate liquidity references: ${currentLiquidity.size}",
+                    color = AnalysisPanelPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                currentLiquidity.forEach { level ->
+                    val lower = formatAnalysisPrice(level.zone.lowerPrice)
+                    val upper = formatAnalysisPrice(level.zone.upperPrice)
+                    val range = if (level.zone.lowerPrice == level.zone.upperPrice) lower else "$lower–$upper"
+                    Text(
+                        text = "${level.type}: $range",
+                        color = AnalysisPanelMuted,
+                        fontSize = 11.sp
+                    )
+                }
+                Text(
+                    text = "Liquidity levels are candidate references derived from candle structure, not confirmed resting orders.",
+                    color = AnalysisPanelMuted,
+                    fontSize = 10.sp,
+                    lineHeight = 15.sp
+                )
+                displaySnapshot.notes.forEach { note ->
+                    Text(
+                        text = note,
+                        color = AnalysisPanelMuted,
+                        fontSize = 10.sp,
+                        lineHeight = 15.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun formatAnalysisPrice(price: Double): String =
+    String.format(Locale.US, "%.2f", price)
