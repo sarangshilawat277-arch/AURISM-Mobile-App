@@ -14,19 +14,19 @@ class BasicIctAnalysisEngineTest {
             Candle(
                 timestampMillis = 1_000_000L + index * 60_000L,
                 open = 2_000.0,
-                high = 2_002.0,
+                high = 2_009.0,
                 low = 1_999.0,
-                close = 2_001.0
+                close = 2_008.0
             )
         }.toMutableList()
 
         // A confirmed swing high: two candles on either side have lower highs.
         candles[25] = candles[25].copy(high = 2_010.0)
-        val finalOpen = 2_001.0
+        val finalOpen = 2_008.0
         val finalClose = when {
             !breakout -> 2_005.0
-            displacement -> 2_012.0
-            else -> 2_005.0
+            displacement -> 2_020.0
+            else -> 2_011.0
         }
         candles[29] = Candle(
             timestampMillis = 1_000_000L + 29 * 60_000L,
