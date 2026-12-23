@@ -1,10 +1,16 @@
 package com.aurism.app.data
 
+import com.aurism.app.AnalysisAvailability
 import com.aurism.app.IctAnalysisEngine
 import com.aurism.app.IctAnalysisSnapshot
+import com.aurism.app.MarketDirection
+import com.aurism.app.StructureEvent
+import com.aurism.app.StructureEventType
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MarketWorkspaceLoaderTest {
@@ -36,8 +42,87 @@ class MarketWorkspaceLoaderTest {
         assertEquals(emptyList<Candle>(), state.candles)
         assertNull(state.analysis)
         assertEquals(0, analysisCalls)
-        org.junit.Assert.assertTrue(state.chartStatus.contains("unavailable"))
-        org.junit.Assert.assertTrue(state.quoteStatus.contains("unavailable"))
+        assertTrue(state.chartStatus.contains("unavailable"))
+        assertTrue(state.quoteStatus.contains("unavailable"))
+    }
+
+    @Test
+    fun validCandlesArePassedToEngineAndReturnedForChart() = runBlocking {
+        val candles = validCandles()
+        var receivedCandles: List<Candle>? = null
+        val snapshot = IctAnalysisSnapshot(
+            symbol = "XAUUSD",
+            timeframe = "15m",
+            availability = AnalysisAvailability.READY,
+            structureEvents = emptyList(),
+            liquidityReferences = emptyList(),
+            evaluatedAtEpochMillis = candles.last().timestampMillis
+        )
+        val repository = object : MarketDataRepository {
+            override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> =
+                MarketDataResult.Success(
+                    MarketQuote(symbol, 2000.0, 2000.5, 2000.25, 1_700_000_000_000L, "test-fixture")
+                )
+
+            override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> {
+                assertEquals("XAUUSD", request.symbol)
+                assertEquals("15m", request.timeframe)
+                assertEquals(250, request.limit)
+                return MarketDataResult.Success(candles)
+            }
+        }
+        val engine = object : IctAnalysisEngine {
+            override suspend fun analyse(
+                symbol: String,
+                timeframe: String,
+                candles: List<Candle>
+            ): MarketDataResult<IctAnalysisSnapshot> {
+                receivedCandles = candles
+                return MarketDataResult.Success(snapshot)
+            }
+        }
+
+        val state = MarketWorkspaceLoader(repository, engine).refresh("XAUUSD", "15m")
+
+        assertEquals(candles, receivedCandles)
+        assertEquals(candles, state.candles)
+        assertNotNull(state.quote)
+        assertEquals(snapshot, state.analysis)
+        assertTrue(state.chartStatus.contains("Verified candles"))
+        assertTrue(state.analysisStatus.contains("READY"))
+    }
+
+    @Test
+    fun invalidCandlesAreNotPassedToChartOrAnalysis() = runBlocking {
+        val malformed = validCandles().toMutableList().also {
+            it[12] = it[12].copy(high = it[12].low - 1.0)
+        }
+        var analysisCalls = 0
+        val repository = object : MarketDataRepository {
+            override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> =
+                MarketDataResult.Unavailable("Quote fixture unavailable")
+
+            override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> =
+                MarketDataResult.Success(malformed)
+        }
+        val engine = object : IctAnalysisEngine {
+            override suspend fun analyse(
+                symbol: String,
+                timeframe: String,
+                candles: List<Candle>
+            ): MarketDataResult<IctAnalysisSnapshot> {
+                analysisCalls++
+                return MarketDataResult.Unavailable("Should not be called")
+            }
+        }
+
+        val state = MarketWorkspaceLoader(repository, engine).refresh("XAUUSD", "15m")
+
+        assertEquals(emptyList<Candle>(), state.candles)
+        assertNull(state.analysis)
+        assertEquals(0, analysisCalls)
+        assertTrue(state.chartStatus.contains("rejected"))
+        assertTrue(state.analysisStatus.contains("blocked"))
     }
 
     @Test(expected = IllegalArgumentException::class)
@@ -53,6 +138,18 @@ class MarketWorkspaceLoaderTest {
                     MarketDataResult.Unavailable("Not used")
             },
             candleLimit = 29
+        )
+    }
+
+    private fun validCandles(): List<Candle> = (0 until 30).map { index ->
+        val open = 2000.0 + index * 0.1
+        Candle(
+            timestampMillis = 1_700_000_000_000L + index * 900_000L,
+            open = open,
+            high = open + 0.4,
+            low = open - 0.2,
+            close = open + 0.2,
+            isClosed = true
         )
     }
 }
