@@ -282,7 +282,11 @@ fun AurismCandleChart(
         ) {
             Surface(
                 modifier = Modifier.size(28.dp)
-                    .clickable(role = Role.Button) { zoomFactor = (zoomFactor / 1.25f).coerceIn(0.4f, 4f) }
+                    .clickable(role = Role.Button) {
+                        zoomFactor = (zoomFactor / 1.25f).coerceIn(0.4f, 4f)
+                        val visibleCount = (maxVisibleCandles / zoomFactor).toInt().coerceIn(10, 250)
+                        panOffset = panOffset.coerceIn(0, (candles.size - visibleCount).coerceAtLeast(0))
+                    }
                     .semantics { contentDescription = "Zoom out" },
                 color = ChartGrid,
                 shape = RoundedCornerShape(7.dp)
@@ -293,7 +297,11 @@ fun AurismCandleChart(
             }
             Surface(
                 modifier = Modifier.size(28.dp)
-                    .clickable(role = Role.Button) { zoomFactor = (zoomFactor * 1.25f).coerceIn(0.4f, 4f) }
+                    .clickable(role = Role.Button) {
+                        zoomFactor = (zoomFactor * 1.25f).coerceIn(0.4f, 4f)
+                        val visibleCount = (maxVisibleCandles / zoomFactor).toInt().coerceIn(10, 250)
+                        panOffset = panOffset.coerceIn(0, (candles.size - visibleCount).coerceAtLeast(0))
+                    }
                     .semantics { contentDescription = "Zoom in" },
                 color = ChartGrid,
                 shape = RoundedCornerShape(7.dp)
