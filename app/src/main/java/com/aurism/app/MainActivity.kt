@@ -111,9 +111,11 @@ fun AURISMDashboard() {
                 )
                 // Ignore an older response if the user has since selected another timeframe.
                 if (requestId == refreshRequestId) {
-                    multiTimeframeState = updated
                     val state = updated.workspaceFor(timeframe)
                     if (state != null) {
+                        // Merge only this timeframe into the latest state so concurrent
+                        // requests cannot overwrite workspaces completed by another request.
+                        multiTimeframeState = multiTimeframeState.withWorkspace(timeframe, state)
                         candles = state.candles
                         analysisSnapshot = state.analysis
                         quoteHealth = state.quoteConnectionStatus
