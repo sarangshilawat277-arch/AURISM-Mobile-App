@@ -64,7 +64,7 @@ fun AurismCandleChart(
     var panOffset by remember { mutableIntStateOf(0) }
     var dragRemainder by remember { mutableFloatStateOf(0f) }
     var zoomFactor by remember { mutableFloatStateOf(1f) }
-    var selectedCandleIndex by remember { mutableIntStateOf(-1) }
+    var selectedCandleTimestampMillis by remember { mutableStateOf<Long?>(null) }
     val density = LocalDensity.current
     val plotLeftPx = with(density) { 8.dp.toPx() }
     val plotRightMarginPx = with(density) { 58.dp.toPx() }
@@ -81,7 +81,7 @@ fun AurismCandleChart(
     LaunchedEffect(chartTimeframe) {
         panOffset = 0
         dragRemainder = 0f
-        selectedCandleIndex = -1
+        selectedCandleTimestampMillis = null
     }
 
     // A deliberate reset is the only action that returns the chart to its default view.
@@ -89,7 +89,7 @@ fun AurismCandleChart(
         panOffset = 0
         dragRemainder = 0f
         zoomFactor = 1f
-        selectedCandleIndex = -1
+        selectedCandleTimestampMillis = null
     }
     val startIndex = (candles.size - effectiveVisibleCandles - panOffset).coerceAtLeast(0)
     val visibleCandles = candles.drop(startIndex).take(effectiveVisibleCandles)
@@ -116,14 +116,15 @@ fun AurismCandleChart(
             .semantics { contentDescription = chartDescription }
             .pointerInput(startIndex, visibleCandles.size, plotLeftPx, plotRightMarginPx) {
                 detectTapGestures { tap ->
-                    selectedCandleIndex = ChartViewport.candleIndexAtX(
+                    val tappedIndex = ChartViewport.candleIndexAtX(
                         x = tap.x,
                         plotLeft = plotLeftPx,
                         plotRight = size.width - plotRightMarginPx,
                         visibleStartIndex = startIndex,
                         visibleCount = visibleCandles.size,
                         candleCount = candles.size
-                    ) ?: -1
+                    )
+                    selectedCandleTimestampMillis = tappedIndex?.let { candles.getOrNull(it)?.timestampMillis }
                 }
             }
             .pointerInput(candles.size, maxVisibleCandles) {
@@ -195,7 +196,7 @@ fun AurismCandleChart(
                 }
 
                 // Highlight the selected candle with a crosshair for precise inspection.
-                val selectedLocalIndex = selectedCandleIndex - startIndex
+                val selectedLocalIndex = visibleCandles.indexOfFirst { it.timestampMillis == selectedCandleTimestampMillis }
                 if (selectedLocalIndex in visibleCandles.indices) {
                     val selectedX = left + slotWidth * (selectedLocalIndex + 0.5f)
                     val selectedY = yFor(visibleCandles[selectedLocalIndex].close)
@@ -297,7 +298,7 @@ fun AurismCandleChart(
                 modifier = Modifier.align(Alignment.Center))
         } else {
             Row(Modifier.align(Alignment.TopStart).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val selectedLocalIndex = selectedCandleIndex - startIndex
+                val selectedLocalIndex = visibleCandles.indexOfFirst { it.timestampMillis == selectedCandleTimestampMillis }
                 val selectedCandle = visibleCandles.getOrNull(selectedLocalIndex)
                 Column {
                     if (selectedCandle != null) {
