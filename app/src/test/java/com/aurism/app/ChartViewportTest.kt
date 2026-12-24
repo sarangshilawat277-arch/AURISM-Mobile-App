@@ -101,6 +101,29 @@ class ChartViewportTest {
     }
 
     @Test
+    fun boundedDragRemainderLimitsInputToUsefulHistory() {
+        assertEquals(250f, ChartViewport.boundedDragRemainder(0f, -10000f, 1f, 500), 0.001f)
+        assertEquals(-250f, ChartViewport.boundedDragRemainder(0f, 10000f, 1f, 500), 0.001f)
+        assertEquals(12f, ChartViewport.boundedDragRemainder(10f, -2f, 4f, 20), 0.001f)
+    }
+
+    @Test
+    fun boundedDragRemainderRejectsNonFiniteAndInvalidGestureValues() {
+        assertEquals(0f, ChartViewport.boundedDragRemainder(Float.NaN, 1f, 4f, 20), 0.001f)
+        assertEquals(0f, ChartViewport.boundedDragRemainder(0f, Float.POSITIVE_INFINITY, 4f, 20), 0.001f)
+        assertEquals(0f, ChartViewport.boundedDragRemainder(0f, 1f, Float.NaN, 20), 0.001f)
+        assertEquals(0f, ChartViewport.boundedDragRemainder(0f, 1f, 0f, 20), 0.001f)
+    }
+
+    @Test
+    fun candleShiftForDragHandlesExtremeAndInvalidValues() {
+        assertEquals(250, ChartViewport.candleShiftForDrag(Float.MAX_VALUE, 0.01f))
+        assertEquals(-250, ChartViewport.candleShiftForDrag(-Float.MAX_VALUE, 0.01f))
+        assertEquals(0, ChartViewport.candleShiftForDrag(Float.NaN, 1f))
+        assertEquals(0, ChartViewport.candleShiftForDrag(10f, 0f))
+    }
+
+    @Test
     fun chartTapMapsToVisibleAbsoluteCandleIndex() {
         assertEquals(10, ChartViewport.candleIndexAtX(0f, 0f, 100f, 10, 5, 30))
         assertEquals(12, ChartViewport.candleIndexAtX(50f, 0f, 100f, 10, 5, 30))
