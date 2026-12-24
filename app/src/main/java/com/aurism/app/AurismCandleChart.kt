@@ -399,14 +399,17 @@ fun AurismCandleChart(
         ) {
             val panStep = (effectiveVisibleCandles / 4).coerceAtLeast(1)
             if (selectedCandleTimestampMillis != null) {
-                val selectedVisibleIndex = visibleCandles.indexOfFirst {
-                    it.timestampMillis == selectedCandleTimestampMillis
+                val visibleTimestamps = visibleCandles.map { it.timestampMillis }
+                val previousTimestamp = selectedCandleTimestampMillis?.let {
+                    ChartViewport.adjacentCandleTimestamp(visibleTimestamps, it, -1)
+                }
+                val nextTimestamp = selectedCandleTimestampMillis?.let {
+                    ChartViewport.adjacentCandleTimestamp(visibleTimestamps, it, 1)
                 }
                 Surface(
                     modifier = Modifier.size(28.dp)
-                        .clickable(enabled = selectedVisibleIndex > 0, role = Role.Button) {
-                            selectedCandleTimestampMillis =
-                                visibleCandles.getOrNull(selectedVisibleIndex - 1)?.timestampMillis
+                        .clickable(enabled = previousTimestamp != null, role = Role.Button) {
+                            selectedCandleTimestampMillis = previousTimestamp
                         }
                         .semantics { contentDescription = "Inspect previous visible candle" },
                     color = ChartGrid,
@@ -418,13 +421,8 @@ fun AurismCandleChart(
                 }
                 Surface(
                     modifier = Modifier.size(28.dp)
-                        .clickable(
-                            enabled = selectedVisibleIndex >= 0 &&
-                                selectedVisibleIndex < visibleCandles.lastIndex,
-                            role = Role.Button
-                        ) {
-                            selectedCandleTimestampMillis =
-                                visibleCandles.getOrNull(selectedVisibleIndex + 1)?.timestampMillis
+                        .clickable(enabled = nextTimestamp != null, role = Role.Button) {
+                            selectedCandleTimestampMillis = nextTimestamp
                         }
                         .semantics { contentDescription = "Inspect next visible candle" },
                     color = ChartGrid,
