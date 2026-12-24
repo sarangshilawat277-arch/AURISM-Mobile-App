@@ -1,5 +1,7 @@
 package com.aurism.app
 
+import android.content.Context
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
@@ -17,9 +19,21 @@ import kotlin.coroutines.resume
  * Construct only after the app owner has configured Firebase and the default
  * FirebaseApp exists. Do not instantiate from a screen or before configuration.
  */
-class FirebaseAuthRepository(
+class FirebaseAuthRepository private constructor(
     private val firebaseAuth: FirebaseAuth
 ) : AuthRepository {
+
+    companion object {
+        /**
+         * Returns null until the app owner completes Firebase project setup.
+         * This prevents FirebaseAuth.getInstance() from crashing when no
+         * default FirebaseApp has been initialized.
+         */
+        fun createIfConfigured(context: Context): FirebaseAuthRepository? {
+            val app = FirebaseApp.getApps(context).firstOrNull() ?: return null
+            return FirebaseAuthRepository(FirebaseAuth.getInstance(app))
+        }
+    }
 
     override suspend fun signInWithEmail(email: String, password: String): AuthResult {
         if (email.isBlank() || password.isBlank()) {
