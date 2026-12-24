@@ -12,9 +12,16 @@ data class CandleInspection(
 
     companion object {
         fun from(candle: Candle): CandleInspection {
+            require(candle.timestampMillis >= 0L) {
+                "Candle timestamp must be non-negative"
+            }
             require(candle.open.isFinite() && candle.high.isFinite() &&
                 candle.low.isFinite() && candle.close.isFinite()) {
                 "Candle prices must be finite"
+            }
+            require(candle.open > 0.0 && candle.high > 0.0 &&
+                candle.low > 0.0 && candle.close > 0.0) {
+                "Candle prices must be positive"
             }
             require(candle.high >= candle.low &&
                 candle.high >= maxOf(candle.open, candle.close) &&
