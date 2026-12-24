@@ -556,7 +556,7 @@ private fun FeedHealthChip(
         FeedConnectionStatus.UNAVAILABLE, FeedConnectionStatus.ERROR -> Color(0xFFFF6B78)
     }
     val statusLabel = when (status) {
-        FeedConnectionStatus.CONNECTED -> "LIVE"
+        FeedConnectionStatus.CONNECTED -> "CONNECTED"
         FeedConnectionStatus.STALE -> "STALE"
         FeedConnectionStatus.INVALID -> "INVALID"
         FeedConnectionStatus.UNVERIFIED -> "UNVERIFIED"
