@@ -232,7 +232,7 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                             color = if (selected) ElectricBlue else Panel,
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f).clickable(role = Role.RadioButton) { chartMode = mode }
-                                .semantics { selected = selected; role = Role.RadioButton }
+                                .semantics { this.selected = selected; this.role = Role.RadioButton }
                         ) {
                             Text(mode, color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center)
