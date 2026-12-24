@@ -23,7 +23,6 @@ import com.aurism.app.data.MarketWorkspaceLoader
 import com.aurism.app.data.MultiTimeframeWorkspaceLoader
 import com.aurism.app.data.MultiTimeframeWorkspaceState
 import com.aurism.app.data.RetryingMarketDataRepository
-import com.aurism.app.data.UnavailableMarketDataRepository
 import com.aurism.app.data.XausMarketDataRepository
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,12 +89,13 @@ fun AURISMDashboard(
     }
     val scope = rememberCoroutineScope()
     val workspaceLoader = remember {
+        val xausRepository = XausMarketDataRepository()
         MarketWorkspaceLoader(
             repository = RetryingMarketDataRepository(
                 FourHourAggregatingMarketDataRepository(
                     com.aurism.app.data.CompositeMarketDataRepository(
-                        quoteRepository = XausMarketDataRepository(),
-                        candleRepository = UnavailableMarketDataRepository()
+                        quoteRepository = xausRepository,
+                        candleRepository = xausRepository
                     )
                 )
             ),
@@ -308,7 +308,7 @@ fun AURISMDashboard(
                         }
                         Text(
                             if (quoteHealth == FeedConnectionStatus.CONNECTED)
-                                "Indicative mid-market reference price · not a broker quote. Chart candles remain disabled until their provider time boundaries and close status are verified."
+                                "Indicative mid-market reference price · not a broker quote. XAUS OHLC previews are displayed separately; unconfirmed candles are excluded from ICT analysis."
                             else
                                 "Waiting for a fresh XAUS reference update. Stale and unavailable values are not presented as live.",
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
@@ -343,7 +343,7 @@ fun AURISMDashboard(
                         Text("AURISM chart",
                             color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "Native AURISM candlestick chart · verified OHLC data only.",
+                            "Native AURISM candlestick chart · XAUS OHLC preview; close status is unconfirmed.",
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
                         )
                             if (replay == null) {
@@ -450,7 +450,7 @@ fun AURISMDashboard(
                                 Text("Reset chart view", color = ElectricBlue, fontSize = 11.sp)
                             }
                             Text(
-                                "Native candle renderer ready · waiting for verified market data.",
+                                "XAUS OHLC preview · unconfirmed candles are not used for ICT calculations.",
                                 color = Muted,
                                 fontSize = 11.sp,
                                 textAlign = TextAlign.Center
@@ -509,13 +509,14 @@ private fun FeedHealthChip(
 ) {
     val statusColor = when (status) {
         FeedConnectionStatus.CONNECTED -> Color(0xFF35C98A)
-        FeedConnectionStatus.STALE, FeedConnectionStatus.INVALID -> Color(0xFFFFB547)
+        FeedConnectionStatus.STALE, FeedConnectionStatus.INVALID, FeedConnectionStatus.UNVERIFIED -> Color(0xFFFFB547)
         FeedConnectionStatus.UNAVAILABLE, FeedConnectionStatus.ERROR -> Color(0xFFFF6B78)
     }
     val statusLabel = when (status) {
         FeedConnectionStatus.CONNECTED -> "LIVE"
         FeedConnectionStatus.STALE -> "STALE"
         FeedConnectionStatus.INVALID -> "INVALID"
+        FeedConnectionStatus.UNVERIFIED -> "UNVERIFIED"
         FeedConnectionStatus.UNAVAILABLE -> "NO DATA"
         FeedConnectionStatus.ERROR -> "ERROR"
     }
