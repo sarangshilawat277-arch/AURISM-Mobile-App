@@ -11,9 +11,9 @@ The engine requires, by default:
 - At least 30 chronological candles.
 - Valid, finite, positive OHLC values with internally consistent highs and lows.
 - A supported timeframe and data within that timeframe's freshness window.
-- A latest candle explicitly marked closed by the data source.
+- Every candle in the supplied analysis history explicitly marked closed by the data source.
 
-If these checks fail, the engine returns a non-ready status with no structure events. It does not infer a missing candle or treat a forming candle as closed.
+If these checks fail, the engine returns a non-ready status with no structure events. It does not infer a missing candle or treat a forming candle as closed. The entire supplied series must be confirmed: an older forming candle can still affect swing points, directional bias, and displacement baselines even when the newest candle is closed.
 
 ## Confirmed swing points
 
