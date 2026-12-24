@@ -43,6 +43,18 @@ class StreamingCandleHistoryTest {
     }
 
     @Test
+    fun rejectsFormingCandleThatDuplicatesLatestClosedCandle() {
+        val history = StreamingCandleHistory()
+        history.accept(state(listOf(candle(0, true)), forming = null))
+
+        val invalid = history.accept(state(emptyList(), forming = candle(0, false)))
+
+        assertEquals(MarketQuoteStreamStatus.INVALID, invalid.status)
+        assertEquals(listOf(0L), invalid.chartCandles.map { it.timestampMillis })
+        assertTrue(invalid.formingCandle == null)
+    }
+
+    @Test
     fun rejectsInconsistentCandleStateWithoutChangingHistory() {
         val history = StreamingCandleHistory()
         history.accept(state(listOf(candle(0, true)), candle(60_000, false)))

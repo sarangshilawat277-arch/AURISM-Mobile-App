@@ -54,12 +54,14 @@ class StreamingCandleHistory(
         }
         val lastIncoming = incoming.lastOrNull()?.timestampMillis
         if (candidateForming != null) {
-            val minimumPrevious = lastIncoming ?: previousFormingTimestamp ?: lastClosedTimestamp
-            if (minimumPrevious != null && candidateForming.timestampMillis < minimumPrevious) {
-                return snapshot(MarketQuoteStreamStatus.INVALID, "Forming candle predates buffered history")
-            }
-            if (lastIncoming != null && candidateForming.timestampMillis == lastIncoming) {
-                return snapshot(MarketQuoteStreamStatus.INVALID, "Forming candle duplicates a completed candle")
+            when {
+                lastIncoming != null && candidateForming.timestampMillis <= lastIncoming ->
+                    return snapshot(MarketQuoteStreamStatus.INVALID, "Forming candle does not follow completed candles")
+                previousFormingTimestamp != null && candidateForming.timestampMillis < previousFormingTimestamp ->
+                    return snapshot(MarketQuoteStreamStatus.INVALID, "Forming candle predates the previous forming candle")
+                previousFormingTimestamp == null && lastClosedTimestamp != null &&
+                    candidateForming.timestampMillis <= lastClosedTimestamp ->
+                    return snapshot(MarketQuoteStreamStatus.INVALID, "Forming candle duplicates or predates closed history")
             }
         }
 
