@@ -113,6 +113,8 @@ class ChartViewportTest {
         assertEquals(0f, ChartViewport.boundedDragRemainder(0f, Float.POSITIVE_INFINITY, 4f, 20), 0.001f)
         assertEquals(0f, ChartViewport.boundedDragRemainder(0f, 1f, Float.NaN, 20), 0.001f)
         assertEquals(0f, ChartViewport.boundedDragRemainder(0f, 1f, 0f, 20), 0.001f)
+        assertEquals(0f, ChartViewport.boundedDragRemainder(Float.MAX_VALUE, -Float.MAX_VALUE, 1f, 20), 0.001f)
+        assertEquals(0f, ChartViewport.boundedDragRemainder(0f, 1f, Float.MAX_VALUE, 250), 0.001f)
     }
 
     @Test
