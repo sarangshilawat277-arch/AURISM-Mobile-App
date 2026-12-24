@@ -40,7 +40,7 @@ A chart renderer and a market-data provider are separate components. Selecting a
 
 ## Current status
 
-No provider is selected or connected. The app must continue to show an explicit unavailable state until all checks above are satisfied.
+No production provider is selected for confirmed OHLC history or ICT candle analysis. The XAUS indicative quote adapter is connected for read-only reference pricing, but that does not satisfy the production candle-feed requirements above. The app must continue to show an explicit unavailable state for provider-confirmed chart candles and ICT analysis until all checks above are satisfied.
 
 
 ## Current integration foundation
@@ -69,7 +69,7 @@ This is a preliminary documentation review, not legal approval. No provider belo
 
 ## Screening conclusion
 
-No reviewed free tier is currently confirmed to satisfy both (a) the required XAUUSD intraday candle coverage and (b) permission to display the feed to AURISM app users. Therefore the provider-neutral repository remains in its explicit unavailable state. This is intentional and safer than embedding a free personal-use key or presenting delayed/daily-only prices as a live intraday feed.
+No reviewed free tier is currently confirmed to satisfy both (a) the required XAUUSD intraday candle coverage and (b) permission to display the feed to AURISM app users. Therefore the provider-neutral confirmed-candle repository remains in its explicit unavailable state. XAUS supplies a separate indicative reference quote only; it is not a substitute for provider-confirmed OHLC history. This is intentional and safer than embedding a free personal-use key or presenting delayed/daily-only prices as a live intraday feed.
 
 A future provider can be added without changing the chart renderer: implement the existing `MarketDataRepository` contract, validate quotes/candles, and pass only validated data to the workspace. Keep provider credentials out of the Android client and public repository.
 
@@ -94,7 +94,7 @@ This is a promising candidate, not yet a connected or approved AURISM feed. Befo
 4. The documented chart intervals do not include 4h. A 4h series would need carefully aligned aggregation from 1h candles, after the provider confirms candle boundaries and closure semantics.
 5. Keep the chart label explicit: "Indicative XAU/USD reference data · XAUS", not broker-specific XAUUSD pricing or an execution quote.
 
-Until these checks are implemented and tested, the existing unavailable provider remains the active adapter. No sample values are to be substituted.
+Until these checks are implemented and tested, XAUS may supply only the separately labelled indicative quote; the confirmed-candle chart provider remains unavailable. No sample values are to be substituted.
 
 
 ## XAUS adapter implementation status (2026-12-24)
