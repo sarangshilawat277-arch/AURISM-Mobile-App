@@ -223,11 +223,11 @@ class MarketSessionClockTest {
     @Test
     fun londonAndNewYorkOverlapShiftsAfterUsSpringDstBeforeUkSpringDst() {
         val beforeUsDst = MarketSessionClock.snapshot(
-            Instant.parse("2026-03-06T13:30:00Z"),
+            Instant.parse("2026-03-06T12:30:00Z"),
             ZoneId.of("UTC")
         )
         val betweenDstChanges = MarketSessionClock.snapshot(
-            Instant.parse("2026-03-20T13:30:00Z"),
+            Instant.parse("2026-03-20T12:30:00Z"),
             ZoneId.of("UTC")
         )
         val afterUkDst = MarketSessionClock.snapshot(
@@ -235,10 +235,11 @@ class MarketSessionClockTest {
             ZoneId.of("UTC")
         )
 
-        assertTrue(beforeUsDst.activeSessions.containsAll(listOf("London", "New York")))
-        assertFalse(betweenDstChanges.activeSessions.contains("New York"))
+        assertFalse(beforeUsDst.activeSessions.contains("New York"))
+        assertTrue(beforeUsDst.activeSessions.contains("London"))
+        assertTrue(betweenDstChanges.activeSessions.contains("New York"))
         assertTrue(betweenDstChanges.activeSessions.contains("London"))
-        assertTrue(afterUkDst.activeSessions.containsAll(listOf("London", "New York")))
+        assertTrue(afterUkDst.activeSessions.containsAll(listOf("London", "New York")) )
     }
 
 }
