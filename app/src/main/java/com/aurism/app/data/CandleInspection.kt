@@ -8,7 +8,7 @@ data class CandleInspection(
     val body: Double,
     val volume: Double?
 ) {
-    enum class Direction { BULLISH, BEARISH }
+    enum class Direction { BULLISH, BEARISH, DOJI }
 
     companion object {
         fun from(candle: Candle): CandleInspection {
@@ -32,7 +32,11 @@ data class CandleInspection(
                 "Candle volume must be finite and non-negative"
             }
             return CandleInspection(
-                direction = if (candle.close >= candle.open) Direction.BULLISH else Direction.BEARISH,
+                direction = when {
+                    candle.close > candle.open -> Direction.BULLISH
+                    candle.close < candle.open -> Direction.BEARISH
+                    else -> Direction.DOJI
+                },
                 isClosed = candle.isClosed,
                 range = candle.high - candle.low,
                 body = kotlin.math.abs(candle.close - candle.open),
