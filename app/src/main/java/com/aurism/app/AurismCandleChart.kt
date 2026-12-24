@@ -311,12 +311,32 @@ fun AurismCandleChart(
             Text("Waiting for verified candle data", color = ChartText, fontSize = 12.sp,
                 modifier = Modifier.align(Alignment.Center))
         } else {
-            Row(Modifier.align(Alignment.TopStart).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val selectedLocalIndex = visibleCandles.indexOfFirst { it.timestampMillis == selectedCandleTimestampMillis }
-                val selectedCandle = visibleCandles.getOrNull(selectedLocalIndex)
+            val selectedLocalIndex = visibleCandles.indexOfFirst { it.timestampMillis == selectedCandleTimestampMillis }
+            val selectedCandle = visibleCandles.getOrNull(selectedLocalIndex)
+            val selectedInspection = selectedCandle?.let(CandleInspection::from)
+            val inspectionDescription = selectedCandle?.let { candle ->
+                selectedInspection?.let { inspection ->
+                    buildString {
+                        append("Selected candle. ${inspection.direction.name.lowercase(Locale.US)}. ")
+                        append(if (inspection.isClosed) "Closed. " else "Forming. ")
+                        append("Open ${formatPrice(candle.open)}. High ${formatPrice(candle.high)}. ")
+                        append("Low ${formatPrice(candle.low)}. Close ${formatPrice(candle.close)}. ")
+                        append("Range ${formatPrice(inspection.range)}. Body ${formatPrice(inspection.body)}. ")
+                        inspection.volume?.let { append("Volume ${String.format(Locale.US, "%.2f", it)}. ") }
+                        append("Time ${formatTime(candle.timestampMillis)}.")
+                    }
+                }
+            }
+            Row(
+                Modifier.align(Alignment.TopStart).fillMaxWidth().semantics(mergeDescendants = true) {
+                    contentDescription = inspectionDescription ?: "No candle selected. Tap a candle to inspect OHLC. " +
+                        "Visible close ${formatPrice(latestClose)}."
+                },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Column {
                     if (selectedCandle != null) {
-                        val inspection = CandleInspection.from(selectedCandle)
+                        val inspection = selectedInspection!!
                         val direction = inspection.direction.name
                         val directionColor = when (inspection.direction) {
                             CandleInspection.Direction.BULLISH -> BullishCandle
