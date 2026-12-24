@@ -33,4 +33,12 @@ internal object ChartViewport {
 
     fun clampPanOffset(offset: Int, candleCount: Int, visibleCount: Int): Int =
         offset.coerceIn(0, maxPanOffset(candleCount, visibleCount))
+
+    /** Moves through available history without integer overflow. Positive deltas show older candles. */
+    fun panBy(offset: Int, delta: Int, candleCount: Int, visibleCount: Int): Int {
+        val maximum = maxPanOffset(candleCount, visibleCount)
+        return (offset.toLong() + delta.toLong())
+            .coerceIn(0L, maximum.toLong())
+            .toInt()
+    }
 }
