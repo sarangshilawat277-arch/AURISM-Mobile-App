@@ -1,0 +1,98 @@
+package com.aurism.app.data
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+
+/** Connection state derived only from events emitted by a configured provider. */
+enum class MarketQuoteStreamStatus {
+    CONNECTED,
+    UNAVAILABLE,
+    ERROR,
+    INVALID,
+    STALE
+}
+
+data class MarketQuoteStreamState(
+    val status: MarketQuoteStreamStatus,
+    val quote: MarketQuote? = null,
+    val message: String
+)
+
+/**
+ * Validates every streamed quote before exposing it to presentation code.
+ * Provider disconnects and malformed/stale quotes never become chart prices.
+ */
+class MarketQuoteStreamMonitor(
+    private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val maxAgeMillis: Long = 60_000L,
+    private val allowedFutureSkewMillis: Long = 5_000L
+) {
+    init {
+        require(maxAgeMillis > 0L) { "Maximum quote age must be positive" }
+        require(allowedFutureSkewMillis >= 0L) { "Future clock skew cannot be negative" }
+    }
+
+    fun observe(
+        repository: MarketDataStreamRepository,
+        symbol: String
+    ): Flow<MarketQuoteStreamState> {
+        require(symbol.isNotBlank()) { "Symbol is required" }
+
+        return repository.observeQuotes(symbol)
+            .map { result ->
+                when (result) {
+                    is MarketDataResult.Success -> {
+                        val quote = result.value
+                        val validationErrors = MarketDataValidator.validateQuote(quote)
+                        val freshnessErrors = MarketDataValidator.validateQuoteFreshness(
+                            quote = quote,
+                            nowMillis = nowMillis(),
+                            maxAgeMillis = maxAgeMillis,
+                            allowedFutureSkewMillis = allowedFutureSkewMillis
+                        )
+                        when {
+                            !quote.symbol.equals(symbol, ignoreCase = true) ->
+                                MarketQuoteStreamState(
+                                    MarketQuoteStreamStatus.INVALID,
+                                    message = "Provider returned a different instrument"
+                                )
+                            validationErrors.isNotEmpty() ->
+                                MarketQuoteStreamState(
+                                    MarketQuoteStreamStatus.INVALID,
+                                    message = validationErrors.joinToString()
+                                )
+                            freshnessErrors.isNotEmpty() ->
+                                MarketQuoteStreamState(
+                                    MarketQuoteStreamStatus.STALE,
+                                    message = freshnessErrors.joinToString()
+                                )
+                            else -> MarketQuoteStreamState(
+                                MarketQuoteStreamStatus.CONNECTED,
+                                quote = quote,
+                                message = "Quote stream connected · ${quote.source}"
+                            )
+                        }
+                    }
+                    is MarketDataResult.Unavailable -> MarketQuoteStreamState(
+                        MarketQuoteStreamStatus.UNAVAILABLE,
+                        message = result.reason
+                    )
+                    is MarketDataResult.Failure -> MarketQuoteStreamState(
+                        MarketQuoteStreamStatus.ERROR,
+                        message = result.message
+                    )
+                }
+            }
+            .catch { error ->
+                if (error is CancellationException) throw error
+                emit(
+                    MarketQuoteStreamState(
+                        MarketQuoteStreamStatus.ERROR,
+                        message = error.message ?: "Quote stream stopped unexpectedly"
+                    )
+                )
+            }
+    }
+}
