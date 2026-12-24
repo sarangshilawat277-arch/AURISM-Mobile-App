@@ -183,17 +183,36 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                         Text("AURISM", color = White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                         Text("ICT DAY TRADING ASSISTANT", color = Muted, fontSize = 10.sp, letterSpacing = 1.4.sp)
                     }
-                    TextButton(onClick = onExitDemo) {
-                        Text("Exit demo", color = Muted, fontSize = 11.sp)
-                    }
-                    Button(
-                        onClick = { refreshWorkspace(selectedTimeframe) },
-                        enabled = !isRefreshing,
-                        colors = ButtonDefaults.buttonColors(containerColor = Panel, contentColor = White),
-                        shape = RoundedCornerShape(12.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
-                        Text(if (isRefreshing) " Loading" else " Refresh")
+                        TextButton(onClick = onExitDemo, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
+                            Text("Exit demo", color = Muted, fontSize = 11.sp)
+                        }
+                        Surface(
+                            color = Panel,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clickable(
+                                    enabled = !isRefreshing,
+                                    role = Role.Button
+                                ) { refreshWorkspace(selectedTimeframe) }
+                                .semantics {
+                                    contentDescription = if (isRefreshing) "Refreshing market data" else "Refresh market data"
+                                    stateDescription = if (isRefreshing) "In progress" else "Ready"
+                                }
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    Icons.Default.Refresh,
+                                    contentDescription = null,
+                                    tint = if (isRefreshing) Muted else White,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
