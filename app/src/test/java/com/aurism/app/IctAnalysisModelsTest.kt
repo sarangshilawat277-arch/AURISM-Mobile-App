@@ -187,4 +187,48 @@ class IctAnalysisModelsTest {
         assertTrue(error?.contains("still forming") == true)
     }
 
+
+    @Test
+    fun snapshotValidationNormalizesTimeframeWhitespaceAndCaseAcrossEvidence() {
+        val candle = Candle(
+            timestampMillis = 1_699_999_999_000L,
+            open = 2_000.0,
+            high = 2_010.0,
+            low = 1_990.0,
+            close = 2_005.0,
+            isClosed = true
+        )
+        val snapshot = IctAnalysisSnapshot(
+            symbol = "XAUUSD",
+            timeframe = " 15M ",
+            availability = AnalysisAvailability.READY,
+            structureEvents = listOf(
+                bosEvent(true, true).copy(
+                    timeframe = " 15M ",
+                    referencePrice = 2_004.0,
+                    candleCloseTimeEpochMillis = candle.timestampMillis
+                )
+            ),
+            liquidityReferences = listOf(
+                LiquidityReference(
+                    type = LiquidityType.PREVIOUS_HIGH,
+                    zone = PriceZone(2_010.0, 2_011.0),
+                    timeframe = " 15M ",
+                    sourceDescription = "Test reference"
+                )
+            ),
+            evaluatedAtEpochMillis = candle.timestampMillis
+        )
+
+        val error = analysisSnapshotValidationError(
+            snapshot = snapshot,
+            requestedSymbol = "XAUUSD",
+            requestedTimeframe = "15m",
+            verifiedCandles = listOf(candle),
+            nowEpochMillis = candle.timestampMillis
+        )
+
+        assertTrue(error == null)
+    }
+
 }
