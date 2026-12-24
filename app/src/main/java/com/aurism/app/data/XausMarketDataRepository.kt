@@ -29,6 +29,8 @@ class XausMarketDataRepository : MarketDataRepository {
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (unavailable: XausUnavailableException) {
+            MarketDataResult.Unavailable(unavailable.message ?: "XAUS reference data is unavailable")
         } catch (error: Exception) {
             MarketDataResult.Failure(
                 error.message?.take(180) ?: "XAUS reference-price request failed"
@@ -54,10 +56,13 @@ class XausMarketDataRepository : MarketDataRepository {
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             if (status !in 200..299) {
-                throw IllegalStateException(
-                    if (status == 429) "XAUS rate limit reached; retry later"
-                    else "XAUS returned HTTP $status"
-                )
+                if (status == 429) {
+                    throw XausUnavailableException("XAUS rate limit reached; waiting before the next refresh")
+                }
+                if (status == 503) {
+                    throw XausUnavailableException("XAUS currently has no available gold reference price")
+                }
+                throw IllegalStateException("XAUS returned HTTP $status")
             }
             if (body.isBlank()) throw IllegalStateException("XAUS returned an empty response")
             return JSONObject(body)
@@ -100,6 +105,8 @@ class XausMarketDataRepository : MarketDataRepository {
             )
         )
     }
+
+    private class XausUnavailableException(message: String) : Exception(message)
 
     private fun parseTimestamp(value: String): Long? =
         try {
