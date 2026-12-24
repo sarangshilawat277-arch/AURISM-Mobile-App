@@ -108,6 +108,7 @@ private fun AuthEntryScreen(
     onAuthenticated: () -> Unit
 ) {
     var isCreateAccount by remember { mutableStateOf(false) }
+    var isResetMode by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -119,6 +120,7 @@ private fun AuthEntryScreen(
     val authRepository = remember(context) { FirebaseAuthRepository.createIfConfigured(context) }
     val scope = rememberCoroutineScope()
     val validation = validateAuthFields(email, password)
+    val emailError = validateEmailAddress(email)
     val accountCreationValidation = validateAccountCreationFields(password, confirmPassword)
 
     Surface(modifier = Modifier.fillMaxSize(), color = AuthNavy) {
@@ -136,9 +138,20 @@ private fun AuthEntryScreen(
             Spacer(Modifier.height(30.dp))
             Surface(color = AuthPanel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                    Text(if (isCreateAccount) "Create your account" else "Welcome back", color = AuthWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        if (isCreateAccount) "Set up your AURISM profile." else "Sign in to access your workspace.",
+                        when {
+                            isResetMode -> "Reset your password"
+                            isCreateAccount -> "Create your account"
+                            else -> "Welcome back"
+                        },
+                        color = AuthWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        when {
+                            isResetMode -> "Enter your account email to request a reset link."
+                            isCreateAccount -> "Set up your AURISM profile."
+                            else -> "Sign in to access your workspace."
+                        },
                         color = AuthMuted, fontSize = 12.sp
                     )
                     OutlinedTextField(
@@ -148,33 +161,35 @@ private fun AuthEntryScreen(
                         label = { Text("Email address") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        isError = submitted && validation.emailError != null
+                        isError = submitted && emailError != null
                     )
-                    if (submitted && validation.emailError != null) {
-                        Text(validation.emailError!!, color = Color(0xFFFF8792), fontSize = 11.sp)
+                    if (submitted && emailError != null) {
+                        Text(emailError!!, color = Color(0xFFFF8792), fontSize = 11.sp)
                     }
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it; statusMessage = null },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Password") },
-                        singleLine = true,
-                        trailingIcon = {
-                            TextButton(
-                                onClick = { passwordVisible = !passwordVisible },
-                                modifier = Modifier.semantics {
-                                    contentDescription = if (passwordVisible) "Hide password text" else "Show password text"
+                    if (!isResetMode) {
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it; statusMessage = null },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Password") },
+                            singleLine = true,
+                            trailingIcon = {
+                                TextButton(
+                                    onClick = { passwordVisible = !passwordVisible },
+                                    modifier = Modifier.semantics {
+                                        contentDescription = if (passwordVisible) "Hide password text" else "Show password text"
+                                    }
+                                ) {
+                                    Text(if (passwordVisible) "Hide" else "Show", color = AuthBlue)
                                 }
-                            ) {
-                                Text(if (passwordVisible) "Hide" else "Show", color = AuthBlue)
-                            }
-                        },
-                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        isError = submitted && validation.passwordError != null
-                    )
-                    if (submitted && validation.passwordError != null) {
-                        Text(validation.passwordError!!, color = Color(0xFFFF8792), fontSize = 11.sp)
+                            },
+                            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            isError = submitted && validation.passwordError != null
+                        )
+                        if (submitted && validation.passwordError != null) {
+                            Text(validation.passwordError!!, color = Color(0xFFFF8792), fontSize = 11.sp)
+                        }
                     }
                     if (isCreateAccount) {
                         OutlinedTextField(
@@ -198,22 +213,36 @@ private fun AuthEntryScreen(
                     Button(
                         onClick = {
                             submitted = true
-                            if (validation.isValid && (!isCreateAccount || accountCreationValidation.isValid)) {
+                            val emailIsValid = emailError == null
+                            val credentialsAreValid = validation.isValid &&
+                                (!isCreateAccount || accountCreationValidation.isValid)
+                            if (emailIsValid && (isResetMode || credentialsAreValid)) {
                                 if (authRepository == null) {
                                     statusMessage = "Firebase is not configured yet. Your details were not sent or saved."
                                 } else {
                                     scope.launch {
                                         isLoading = true
                                         statusMessage = null
-                                        val result = if (isCreateAccount) {
-                                            authRepository.createAccountWithEmail(email.trim(), password)
-                                        } else {
-                                            authRepository.signInWithEmail(email.trim(), password)
-                                        }
-                                        isLoading = false
-                                        when (result) {
-                                            is AuthResult.Success -> onAuthenticated()
-                                            is AuthResult.Failure -> statusMessage = result.message
+                                        try {
+                                            if (isResetMode) {
+                                                when (val result = authRepository.sendPasswordResetEmail(email.trim())) {
+                                                    AuthOperationResult.Success -> statusMessage =
+                                                        "If an account exists for that email, password-reset instructions have been sent."
+                                                    is AuthOperationResult.Failure -> statusMessage = result.message
+                                                }
+                                            } else {
+                                                val result = if (isCreateAccount) {
+                                                    authRepository.createAccountWithEmail(email.trim(), password)
+                                                } else {
+                                                    authRepository.signInWithEmail(email.trim(), password)
+                                                }
+                                                when (result) {
+                                                    is AuthResult.Success -> onAuthenticated()
+                                                    is AuthResult.Failure -> statusMessage = result.message
+                                                }
+                                            }
+                                        } finally {
+                                            isLoading = false
                                         }
                                     }
                                 }
@@ -224,36 +253,60 @@ private fun AuthEntryScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = AuthBlue),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(if (isLoading) "Please wait…" else if (isCreateAccount) "Create account" else "Sign in", color = Color.White)
-                    }
-                    Button(
-                        onClick = {},
-                        enabled = false,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AuthNavy,
-                            disabledContainerColor = AuthNavy
-                        ),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("Google sign-in · setup pending", color = AuthMuted)
-                    }
-                    Text(
-                        "Email sign-in and account creation require Firebase setup. Google sign-in is not configured yet.",
-                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                        color = AuthMuted,
-                        fontSize = 10.sp,
-                        lineHeight = 15.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    TextButton(onClick = {
-                        isCreateAccount = !isCreateAccount
-                        submitted = false
-                        confirmPassword = ""
-                        statusMessage = null
-                    }, modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            if (isCreateAccount) "Already have an account? Sign in" else "New to AURISM? Create account",
+                            when {
+                                isLoading -> "Please wait…"
+                                isResetMode -> "Send reset link"
+                                isCreateAccount -> "Create account"
+                                else -> "Sign in"
+                            },
+                            color = Color.White
+                        )
+                    }
+                    if (!isResetMode) {
+                        Button(
+                            onClick = {},
+                            enabled = false,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AuthNavy,
+                                disabledContainerColor = AuthNavy
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Google sign-in · setup pending", color = AuthMuted)
+                        }
+                        Text(
+                            "Email sign-in and account creation require Firebase setup. Google sign-in is not configured yet.",
+                            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                            color = AuthMuted,
+                            fontSize = 10.sp,
+                            lineHeight = 15.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                    TextButton(
+                        onClick = {
+                            if (isResetMode) {
+                                isResetMode = false
+                            } else if (isCreateAccount) {
+                                isCreateAccount = false
+                            } else {
+                                isResetMode = true
+                            }
+                            submitted = false
+                            password = ""
+                            confirmPassword = ""
+                            statusMessage = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            when {
+                                isResetMode -> "Back to sign in"
+                                isCreateAccount -> "Already have an account? Sign in"
+                                else -> "Forgot password? · Create account"
+                            },
                             color = AuthBlue
                         )
                     }

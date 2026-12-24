@@ -7,6 +7,21 @@ import org.junit.Test
 
 class AuthModelsTest {
     @Test
+    fun validEmailPassesEmailOnlyValidation() {
+        assertNull(validateEmailAddress(" person@example.com "))
+    }
+
+    @Test
+    fun blankEmailFailsEmailOnlyValidation() {
+        assertEquals("Enter your email address", validateEmailAddress(" "))
+    }
+
+    @Test
+    fun malformedEmailFailsEmailOnlyValidation() {
+        assertEquals("Enter a valid email address", validateEmailAddress("not-an-email"))
+    }
+
+    @Test
     fun validEmailAndPasswordPassValidation() {
         val result = validateAuthFields("person@example.com", "securepass123")
         assertEquals(true, result.isValid)

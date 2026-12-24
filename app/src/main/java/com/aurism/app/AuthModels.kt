@@ -29,6 +29,11 @@ sealed interface AuthResult {
     data class Failure(val message: String) : AuthResult
 }
 
+sealed interface AuthOperationResult {
+    data object Success : AuthOperationResult
+    data class Failure(val message: String) : AuthOperationResult
+}
+
 /**
  * Provider-neutral API implemented by FirebaseAuthRepository.
  * Firebase project configuration is still required before provider calls can work.
@@ -37,6 +42,7 @@ interface AuthRepository {
     suspend fun signInWithEmail(email: String, password: String): AuthResult
     suspend fun createAccountWithEmail(email: String, password: String): AuthResult
     suspend fun signInWithGoogle(idToken: String): AuthResult
+    suspend fun sendPasswordResetEmail(email: String): AuthOperationResult
     suspend fun signOut()
 }
 
@@ -64,14 +70,18 @@ fun validateAccountCreationFields(password: String, confirmPassword: String): Ac
     return AccountCreationValidation(confirmPasswordError = error)
 }
 
-fun validateAuthFields(email: String, password: String): AuthFieldValidation {
+fun validateEmailAddress(email: String): String? {
     val normalizedEmail = email.trim()
     val emailPattern = Regex("^[A-Za-z0-9+_-]+(?:\\.[A-Za-z0-9+_-]+)*@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$")
-    val emailError = when {
+    return when {
         normalizedEmail.isEmpty() -> "Enter your email address"
         !emailPattern.matches(normalizedEmail) -> "Enter a valid email address"
         else -> null
     }
+}
+
+fun validateAuthFields(email: String, password: String): AuthFieldValidation {
+    val emailError = validateEmailAddress(email)
     val passwordError = when {
         password.isEmpty() -> "Enter your password"
         password.length < 8 -> "Password must be at least 8 characters"
