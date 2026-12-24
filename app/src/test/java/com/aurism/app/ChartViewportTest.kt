@@ -150,6 +150,15 @@ class ChartViewportTest {
     }
 
     @Test
+    fun chartTapRejectsInvalidVerticalCoordinatesAndBounds() {
+        assertEquals(null, ChartViewport.candleIndexAtPoint(Float.NaN, 50f, 0f, 100f, 10f, 90f, 0, 5, 5))
+        assertEquals(null, ChartViewport.candleIndexAtPoint(50f, Float.POSITIVE_INFINITY, 0f, 100f, 10f, 90f, 0, 5, 5))
+        assertEquals(null, ChartViewport.candleIndexAtPoint(50f, 50f, 0f, 100f, 90f, 10f, 0, 5, 5))
+        assertEquals(0, ChartViewport.candleIndexAtPoint(0f, 10f, 0f, 100f, 10f, 90f, 0, 5, 5))
+        assertEquals(4, ChartViewport.candleIndexAtPoint(100f, 90f, 0f, 100f, 10f, 90f, 0, 5, 5))
+    }
+
+    @Test
     fun chartTapDoesNotReturnIndexBeyondAvailableCandles() {
         assertEquals(4, ChartViewport.candleIndexAtX(99f, 0f, 100f, 4, 1, 5))
     }
