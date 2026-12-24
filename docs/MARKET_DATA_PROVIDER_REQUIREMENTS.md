@@ -73,3 +73,25 @@ No reviewed free tier is currently confirmed to satisfy both (a) the required XA
 
 A future provider can be added without changing the chart renderer: implement the existing `MarketDataRepository` contract, validate quotes/candles, and pass only validated data to the workspace. Keep provider credentials out of the Android client and public repository.
 
+## XAUS candidate review (2026-12-24)
+
+XAUS (xaus.com) is the strongest no-key candidate found so far for a read-only educational reference chart:
+
+- Its published API states free commercial use for apps/sites, provided a visible source link to xaus.com is shown wherever data is displayed.
+- `GET /api/v1/chart?symbol=xau&range=...&interval=...` returns OHLC points with Unix-second timestamps. Published intervals include 1m, 5m, 15m, 30m, 60m/1h, and 1d. Range limits vary by interval.
+- `GET /api/v1/spot` provides an indicative XAU/USD spot reference about every 30 seconds while the market is open, with a quote timestamp and explicit fresh/stale/unavailable state.
+- `GET /api/v1/intraday` is a sampled spot series recorded every five minutes, not exchange-grade OHLC candles.
+- The provider explicitly describes prices as indicative mid-market reference rates, supplied as-is without warranty and not suitable for settlement, execution, or contractual valuation.
+
+Official documentation: https://xaus.com/api/
+
+### Integration gate before enabling candles
+
+This is a promising candidate, not yet a connected or approved AURISM feed. Before writing the adapter:
+1. Confirm the provider's timestamp convention for chart candles (interval open vs interval close) and whether the final returned candle is confirmed closed.
+2. Confirm that its public-display attribution condition applies to AURISM's intended distribution and add a visible source link in the chart UI.
+3. Preserve `data_state` exactly: fresh may be displayed as current reference data; stale and unavailable must be clearly labelled and must not be passed off as fresh.
+4. The documented chart intervals do not include 4h. A 4h series would need carefully aligned aggregation from 1h candles, after the provider confirms candle boundaries and closure semantics.
+5. Keep the chart label explicit: "Indicative XAU/USD reference data · XAUS", not broker-specific XAUUSD pricing or an execution quote.
+
+Until these checks are implemented and tested, the existing unavailable provider remains the active adapter. No sample values are to be substituted.
