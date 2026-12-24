@@ -32,6 +32,39 @@ class StreamingCandlePipelineTest {
     }
 
     @Test
+    fun duplicateSnapshotKeepsFeedConnectedWithoutDuplicatingCandleUpdate() = runBlocking {
+        val repeated = success(100_000L, 2000.0)
+        val states = pipeline().observe(repository(listOf(
+            repeated,
+            repeated,
+            success(110_000L, 2002.0)
+        )), "XAUUSD", "1m").toList()
+
+        assertEquals(MarketQuoteStreamStatus.CONNECTED, states[0].status)
+        assertEquals(MarketQuoteStreamStatus.CONNECTED, states[1].status)
+        assertTrue(states[1].message.contains("no newer snapshot"))
+        assertEquals(states[0].currentCandle, states[1].currentCandle)
+        assertTrue(states[1].completedCandles.isEmpty())
+        assertEquals(MarketQuoteStreamStatus.CONNECTED, states[2].status)
+        assertEquals(2002.0, states[2].currentCandle?.close ?: 0.0, 0.0)
+    }
+
+    @Test
+    fun recoversConnectedStatusWhenSameCachedSnapshotReturnsAfterFailure() = runBlocking {
+        val repeated = success(100_000L, 2000.0)
+        val states = pipeline().observe(repository(listOf(
+            repeated,
+            MarketDataResult.Failure("temporary request failure"),
+            repeated
+        )), "XAUUSD", "1m").toList()
+
+        assertEquals(MarketQuoteStreamStatus.CONNECTED, states[0].status)
+        assertEquals(MarketQuoteStreamStatus.ERROR, states[1].status)
+        assertEquals(MarketQuoteStreamStatus.CONNECTED, states[2].status)
+        assertEquals(states[0].currentCandle, states[2].currentCandle)
+    }
+
+    @Test
     fun doesNotExposeInvalidQuotesAsCandles() = runBlocking {
         val states = pipeline().observe(repository(listOf(
             success(290_000L, 2000.0),
