@@ -97,6 +97,6 @@ class ChartViewportTest {
 
     @Test
     fun chartTapDoesNotReturnIndexBeyondAvailableCandles() {
-        assertEquals(4, ChartViewport.candleIndexAtX(99f, 0f, 100f, 4, 5, 5))
+        assertEquals(4, ChartViewport.candleIndexAtX(99f, 0f, 100f, 4, 1, 5))
     }
 }
