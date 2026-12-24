@@ -60,11 +60,16 @@ object IctAnalysisPreconditions {
             )
         }
 
-        if (!candles.last().isClosed) {
+        // The analysis engine uses the full supplied history for swing points,
+        // directional bias and displacement baselines. A forming candle anywhere
+        // in that series could contaminate those calculations, even if the newest
+        // candle is closed. Require a fully confirmed input series.
+        val formingIndex = candles.indexOfFirst { !it.isClosed }
+        if (formingIndex >= 0) {
             return IctAnalysisReadiness(
                 AnalysisAvailability.SOURCE_UNAVAILABLE,
                 candles.size,
-                listOf("Latest candle is still forming; analysis waits for a confirmed candle close")
+                listOf("Candle $formingIndex is still forming; analysis requires confirmed closed-candle history")
             )
         }
 
