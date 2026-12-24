@@ -66,6 +66,22 @@ class HistoricalCandleReplayTest {
     }
 
     @Test
+    fun seekToIndexMovesDirectlyAndRejectsOutOfRangeIndexes() {
+        val start = HistoricalCandleReplay.from(history())
+        val middle = start.seekToIndex(2)
+        assertEquals(2, middle.currentIndex)
+        assertEquals(history().take(3), middle.visibleCandles)
+        assertSame(middle, middle.seekToIndex(2))
+        assertEquals(3, middle.seekToIndex(3).currentIndex)
+        try {
+            middle.seekToIndex(4)
+            throw AssertionError("Expected out-of-range index to be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("outside"))
+        }
+    }
+
+    @Test
     fun seekBeforeHistoryReturnsNullAndAfterHistoryStopsAtEnd() {
         val start = HistoricalCandleReplay.from(history())
         assertNull(start.seekTo(59_999L))
