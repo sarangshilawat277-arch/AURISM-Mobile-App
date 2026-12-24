@@ -44,8 +44,12 @@ internal object ChartViewport {
         val endExclusive = (visibleStartIndex.toLong() + visibleCount).coerceAtMost(candleCount.toLong()).toInt()
         if (visibleStartIndex >= endExclusive) return null
         val slotWidth = (plotRight - plotLeft) / visibleCount
-        val localIndex = ((x - plotLeft) / slotWidth).toInt().coerceIn(0, visibleCount - 1)
-        return (visibleStartIndex + localIndex).takeIf { it < endExclusive }
+        val availableCount = endExclusive - visibleStartIndex
+        val localIndex = ((x - plotLeft) / slotWidth).toInt()
+            .coerceIn(0, availableCount - 1)
+        return (visibleStartIndex.toLong() + localIndex.toLong())
+            .takeIf { it < endExclusive.toLong() }
+            ?.toInt()
     }
     /** Maps a tap inside the plot rectangle to its absolute visible candle index. */
     fun candleIndexAtPoint(
