@@ -74,9 +74,11 @@ Do not mark AURISM production-ready while any required gate remains unchecked. I
 
 ## Verified CI evidence
 
-- **Run #310:** completed successfully on 2026-12-24 for commit `5ea557fc0a78221ac3767b40d136c65b40713f6a`.
-- Unit tests, debug APK assembly, and artifact upload all passed.
-- Artifact: `aurism-debug-apk`, 16,025,091 bytes; SHA-256 `b456bb6cb5cc99373ed33413d38e5dcf8123254733fda99c51854b9d7dc984ab`.
+- **Run #313:** completed successfully on 2026-12-24 for commit `084bc6a29578533ca01dcbdbed094477325f2274`.
+- Unit tests, debug APK assembly, artifact upload, and workflow cleanup all passed.
+- Artifact: `aurism-debug-apk`, 16,025,211 bytes; SHA-256 `187f68e5f57410dd956c315b3495aa6d792a8c75f047f58ff85a2a0b78cfdbc5`.
+- [Run #313 workflow evidence](https://github.com/sarangshilawat277-arch/AURISM-Mobile-App/actions/runs/51541490006).
+- The chart-control update enlarges the remaining small controls to 48dp and keeps the control row horizontally scrollable. This is source/CI evidence only; physical-device reachability and TalkBack review remain pending.
 - This is a successful debug build, not a signed release and not evidence of physical-device testing or production readiness.
 
 ## Chart interaction regression coverage
