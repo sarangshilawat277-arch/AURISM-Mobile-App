@@ -66,6 +66,16 @@ class QuoteCandleAggregatorTest {
     }
 
     @Test
+    fun rejectsTimestampWhoseCandleCloseWouldOverflow() {
+        val aggregator = QuoteCandleAggregator("XAUUSD", "1m")
+        val update = aggregator.accept(quote(Long.MAX_VALUE, 2000.0))
+
+        assertFalse(update.accepted)
+        assertNull(update.currentCandle)
+        assertTrue(update.rejectionReason?.contains("close timestamp") == true)
+    }
+
+    @Test
     fun supportsEveryDashboardTimeframeAndResetsState() {
         listOf("1m", "5m", "15m", "1H", "4H", "1D").forEach { timeframe ->
             val aggregator = QuoteCandleAggregator("XAUUSD", timeframe)

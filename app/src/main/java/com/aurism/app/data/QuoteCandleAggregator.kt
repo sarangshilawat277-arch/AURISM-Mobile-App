@@ -50,6 +50,9 @@ class QuoteCandleAggregator(
             else -> quote.ask!!
         }
         val bucketStart = (quote.timestampMillis / intervalMillis) * intervalMillis
+        if (bucketStart > Long.MAX_VALUE - intervalMillis) {
+            return rejected("Quote timestamp cannot be represented as a candle close timestamp")
+        }
         val completed = mutableListOf<Candle>()
         val active = current
         val activeBucketStart = currentBucketStartMillis
@@ -64,7 +67,7 @@ class QuoteCandleAggregator(
                 low = minOf(active.low, price),
                 close = price
             )
-            bucketStart > active.timestampMillis -> {
+            bucketStart > requireNotNull(activeBucketStart) -> {
                 completed += active.copy(isClosed = true)
                 current = newCandle(bucketStart, price)
                 currentBucketStartMillis = bucketStart
