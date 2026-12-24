@@ -72,6 +72,12 @@ fun AurismCandleChart(
         panOffset = panOffset.coerceIn(0, maxPanOffset)
     }
 
+    // Switching timeframes starts at the newest candles, while retaining the user's zoom.
+    LaunchedEffect(chartTimeframe) {
+        panOffset = 0
+        dragRemainder = 0f
+    }
+
     // A deliberate reset is the only action that returns the chart to its default view.
     LaunchedEffect(resetViewKey) {
         panOffset = 0
