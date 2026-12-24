@@ -22,15 +22,15 @@ class ChartViewportTest {
 
     @Test
     fun invalidZoomFallsBackToDefault() {
-        assertEquals(1f, ChartViewport.normalizeZoomFactor(Float.NaN))
-        assertEquals(1f, ChartViewport.normalizeZoomFactor(Float.POSITIVE_INFINITY))
-        assertEquals(1f, ChartViewport.normalizeZoomFactor(Float.NEGATIVE_INFINITY))
+        assertEquals(1f, ChartViewport.normalizeZoomFactor(Float.NaN), 0.0001f)
+        assertEquals(1f, ChartViewport.normalizeZoomFactor(Float.POSITIVE_INFINITY), 0.0001f)
+        assertEquals(1f, ChartViewport.normalizeZoomFactor(Float.NEGATIVE_INFINITY), 0.0001f)
     }
 
     @Test
     fun zoomIsClampedToSupportedRange() {
-        assertEquals(0.4f, ChartViewport.normalizeZoomFactor(0.1f))
-        assertEquals(4f, ChartViewport.normalizeZoomFactor(8f))
+        assertEquals(0.4f, ChartViewport.normalizeZoomFactor(0.1f), 0.0001f)
+        assertEquals(4f, ChartViewport.normalizeZoomFactor(8f), 0.0001f)
     }
 
     @Test
