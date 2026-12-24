@@ -30,8 +30,8 @@ sealed interface AuthResult {
 }
 
 /**
- * Provider-neutral API. A Firebase-backed implementation can be added once
- * the app's Firebase project and Google OAuth client are configured.
+ * Provider-neutral API implemented by FirebaseAuthRepository.
+ * Firebase project configuration is still required before provider calls can work.
  */
 interface AuthRepository {
     suspend fun signInWithEmail(email: String, password: String): AuthResult
