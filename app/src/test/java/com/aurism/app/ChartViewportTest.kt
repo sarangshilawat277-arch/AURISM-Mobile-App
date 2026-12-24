@@ -66,4 +66,18 @@ class ChartViewportTest {
         ChartViewport.clampPanOffset(offset = 0, candleCount = -1, visibleCount = 60)
     }
 
+    @Test
+    fun panByMovesTowardOlderAndNewerCandlesWithinBounds() {
+        assertEquals(10, ChartViewport.panBy(0, 10, candleCount = 100, visibleCount = 60))
+        assertEquals(5, ChartViewport.panBy(10, -5, candleCount = 100, visibleCount = 60))
+        assertEquals(40, ChartViewport.panBy(35, 10, candleCount = 100, visibleCount = 60))
+        assertEquals(0, ChartViewport.panBy(5, -10, candleCount = 100, visibleCount = 60))
+    }
+
+    @Test
+    fun panByHandlesExtremeDeltasWithoutOverflow() {
+        assertEquals(40, ChartViewport.panBy(20, Int.MAX_VALUE, 100, 60))
+        assertEquals(0, ChartViewport.panBy(20, Int.MIN_VALUE, 100, 60))
+    }
+
 }
