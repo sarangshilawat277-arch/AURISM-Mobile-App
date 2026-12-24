@@ -458,4 +458,41 @@ class BasicIctAnalysisEngineTest {
         })
     }
 
+
+    @Test
+    fun closeExactlyAtSwingHighDoesNotCountAsStructureBreak() = runBlocking {
+        val data = series(false, false).toMutableList()
+        data[29] = Candle(
+            timestampMillis = 1_000_000L + 29 * 60_000L,
+            open = 2_008.0,
+            high = 2_011.0,
+            low = 2_007.0,
+            close = 2_010.0,
+            isClosed = true
+        )
+        val engine = BasicIctAnalysisEngine(
+            nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L }
+        )
+
+        val result = engine.analyse("XAUUSD", "1m", data)
+
+        assertTrue(result is MarketDataResult.Success)
+        assertTrue((result as MarketDataResult.Success).value.structureEvents.isEmpty())
+    }
+
+    @Test
+    fun displacementJustBelowConfiguredMultipleDoesNotQualify() = runBlocking {
+        val data = series(true, true).toMutableList()
+        data[29] = data[29].copy(close = 2_019.99, high = 2_020.99)
+        val engine = BasicIctAnalysisEngine(
+            nowMillis = { 1_000_000L + 29 * 60_000L + 1_000L },
+            displacementMultiple = 1.5
+        )
+
+        val result = engine.analyse("XAUUSD", "1m", data)
+
+        assertTrue(result is MarketDataResult.Success)
+        assertTrue((result as MarketDataResult.Success).value.structureEvents.isEmpty())
+    }
+
 }
