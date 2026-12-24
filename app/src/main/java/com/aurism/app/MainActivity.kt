@@ -267,7 +267,7 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                                         color = if (selected) ElectricBlue else Navy,
                                         shape = RoundedCornerShape(8.dp),
                                         modifier = Modifier.weight(1f).clickable(role = Role.RadioButton) { selectedCandleCount = count }
-                                            .semantics { selected = selected; role = Role.RadioButton }
+                                            .semantics { this.selected = selected; this.role = Role.RadioButton }
                                     ) {
                                         Text(
                                             "$count",
@@ -308,7 +308,7 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                         val selected = selectedTimeframe == timeframe
                         Surface(color = if (selected) ElectricBlue else Panel, shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f).clickable(role = Role.RadioButton) { selectedTimeframe = timeframe; refreshWorkspace(timeframe) }
-                                .semantics { selected = selected; role = Role.RadioButton }) {
+                                .semantics { this.selected = selected; this.role = Role.RadioButton }) {
                             Text(timeframe, color = White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(vertical = 11.dp), textAlign = TextAlign.Center)
                         }
