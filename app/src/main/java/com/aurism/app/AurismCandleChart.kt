@@ -126,10 +126,13 @@ fun AurismCandleChart(
             .semantics { contentDescription = chartDescription }
             .pointerInput(startIndex, visibleCandles.size, plotLeftPx, plotRightMarginPx) {
                 detectTapGestures { tap ->
-                    val tappedIndex = ChartViewport.candleIndexAtX(
+                    val tappedIndex = ChartViewport.candleIndexAtPoint(
                         x = tap.x,
+                        y = tap.y,
                         plotLeft = plotLeftPx,
                         plotRight = size.width - plotRightMarginPx,
+                        plotTop = with(density) { 27.dp.toPx() },
+                        plotBottom = size.height - with(density) { 29.dp.toPx() },
                         visibleStartIndex = startIndex,
                         visibleCount = visibleCandles.size,
                         candleCount = candles.size
