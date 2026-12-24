@@ -68,6 +68,14 @@ class HistoricalCandleReplay private constructor(
         fun from(candles: List<Candle>): HistoricalCandleReplay {
             require(candles.isNotEmpty()) { "Replay requires at least one candle" }
             require(candles.all { it.isClosed }) { "Replay accepts closed candles only" }
+            require(candles.all { candle ->
+                val prices = listOf(candle.open, candle.high, candle.low, candle.close)
+                candle.timestampMillis >= 0L &&
+                    prices.all { it.isFinite() && it > 0.0 } &&
+                    candle.high >= maxOf(candle.open, candle.close, candle.low) &&
+                    candle.low <= minOf(candle.open, candle.close, candle.high) &&
+                    (candle.volume == null || (candle.volume.isFinite() && candle.volume >= 0.0))
+            }) { "Replay contains invalid OHLC or volume values" }
             require(candles.zipWithNext().all { (a, b) -> b.timestampMillis > a.timestampMillis }) {
                 "Replay candles must have strictly increasing timestamps"
             }

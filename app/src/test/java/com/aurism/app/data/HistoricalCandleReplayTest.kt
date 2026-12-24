@@ -127,6 +127,34 @@ class HistoricalCandleReplayTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun invalidOhlcValuesAreRejected() {
+        val candles = history().toMutableList()
+        candles[1] = candles[1].copy(high = candles[1].close - 1.0)
+        HistoricalCandleReplay.from(candles)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun nonFinitePricesAreRejected() {
+        val candles = history().toMutableList()
+        candles[1] = candles[1].copy(close = Double.NaN)
+        HistoricalCandleReplay.from(candles)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun negativeVolumeIsRejected() {
+        val candles = history().toMutableList()
+        candles[1] = candles[1].copy(volume = -1.0)
+        HistoricalCandleReplay.from(candles)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun negativeTimestampIsRejected() {
+        val candles = history().toMutableList()
+        candles[1] = candles[1].copy(timestampMillis = -1L)
+        HistoricalCandleReplay.from(candles)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun emptyHistoryIsRejected() {
         HistoricalCandleReplay.from(emptyList())
     }
