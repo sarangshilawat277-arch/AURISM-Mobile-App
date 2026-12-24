@@ -302,6 +302,15 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                                                     .format(java.util.Date(replay!!.currentCandle.timestampMillis)),
                                             color = White, fontSize = 12.sp
                                         )
+                                        Slider(
+                                            value = replay!!.currentIndex.toFloat(),
+                                            onValueChange = { position ->
+                                                replay = replay?.seekToIndex(position.toInt())
+                                            },
+                                            valueRange = 0f..(replay!!.totalCandles - 1).coerceAtLeast(0).toFloat(),
+                                            steps = (replay!!.totalCandles - 2).coerceAtLeast(0),
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             OutlinedButton(onClick = { replay = replay?.stepBack() },
                                                 enabled = replay?.isAtStart == false,
