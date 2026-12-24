@@ -58,6 +58,26 @@ class ChartViewportTest {
     }
 
     @Test
+    fun priceGridInterpolationAvoidsIntermediateOverflow() {
+        val high = Double.MAX_VALUE * 0.9
+        val low = Double.MAX_VALUE * 0.1
+        val range = high - low
+        assertEquals(high, ChartViewport.priceAtFraction(high, range, 0.0)!!, 0.0)
+        assertEquals(high - range * 0.5, ChartViewport.priceAtFraction(high, range, 0.5)!!, 0.0)
+        assertEquals(low, ChartViewport.priceAtFraction(high, range, 1.0)!!, 0.0)
+    }
+
+    @Test
+    fun priceGridInterpolationRejectsInvalidInputs() {
+        assertEquals(null, ChartViewport.priceAtFraction(Double.NaN, 1.0, 0.5))
+        assertEquals(null, ChartViewport.priceAtFraction(10.0, Double.POSITIVE_INFINITY, 0.5))
+        assertEquals(null, ChartViewport.priceAtFraction(10.0, -1.0, 0.5))
+        assertEquals(null, ChartViewport.priceAtFraction(10.0, 1.0, Double.NaN))
+        assertEquals(null, ChartViewport.priceAtFraction(10.0, 1.0, -0.1))
+        assertEquals(null, ChartViewport.priceAtFraction(10.0, 1.0, 1.1))
+    }
+
+    @Test
     fun maxPanOffsetMatchesScrollableHistory() {
         assertEquals(40, ChartViewport.maxPanOffset(candleCount = 100, visibleCount = 60))
         assertEquals(0, ChartViewport.maxPanOffset(candleCount = 40, visibleCount = 60))
