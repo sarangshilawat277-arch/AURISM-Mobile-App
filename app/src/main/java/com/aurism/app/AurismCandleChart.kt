@@ -197,7 +197,11 @@ fun AurismCandleChart(
 
                 visibleCandles.forEachIndexed { index, candle ->
                     val x = left + slotWidth * (index + 0.5f)
-                    val candleColor = if (candle.close >= candle.open) BullishCandle else BearishCandle
+                    val candleColor = when {
+                        candle.close > candle.open -> BullishCandle
+                        candle.close < candle.open -> BearishCandle
+                        else -> ChartText
+                    }
                     drawLine(candleColor, Offset(x, yFor(candle.high)), Offset(x, yFor(candle.low)), 1.4.dp.toPx())
                     val bodyTop = minOf(yFor(candle.open), yFor(candle.close))
                     val bodyBottom = maxOf(yFor(candle.open), yFor(candle.close))
@@ -314,7 +318,11 @@ fun AurismCandleChart(
                     if (selectedCandle != null) {
                         val inspection = CandleInspection.from(selectedCandle)
                         val direction = inspection.direction.name
-                        val directionColor = if (inspection.direction == CandleInspection.Direction.BULLISH) BullishCandle else BearishCandle
+                        val directionColor = when (inspection.direction) {
+                            CandleInspection.Direction.BULLISH -> BullishCandle
+                            CandleInspection.Direction.BEARISH -> BearishCandle
+                            CandleInspection.Direction.DOJI -> ChartText
+                        }
                         Text(
                             "SELECTED · $direction · ${if (inspection.isClosed) "CLOSED" else "FORMING"}",
                             color = directionColor,
