@@ -23,6 +23,15 @@ internal object ChartViewport {
             .toInt().coerceIn(MIN_VISIBLE_CANDLES, MAX_VISIBLE_CANDLES)
     }
 
+    /** Calculates a horizontal price-grid value without multiplying the range before scaling. */
+    fun priceAtFraction(high: Double, range: Double, fraction: Double): Double? {
+        if (!high.isFinite() || !range.isFinite() || range < 0.0 ||
+            !fraction.isFinite() || fraction !in 0.0..1.0
+        ) return null
+        val price = high - range * fraction
+        return price.takeIf { it.isFinite() }
+    }
+
     /** Returns a usable horizontal candle slot width for the chart's plot area. */
     fun slotWidthForPlot(plotWidth: Float, visibleCount: Int): Float? {
         if (!plotWidth.isFinite() || plotWidth <= 0f || visibleCount <= 0) return null
