@@ -36,4 +36,6 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-auth")
     testImplementation("junit:junit:4.13.2")
+    // Provide a real JVM JSON implementation for XAUS response parser unit tests.
+    testImplementation("org.json:json:20240303")
 }
