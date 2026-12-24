@@ -36,6 +36,29 @@ class RetryingMarketDataStreamRepositoryTest {
     }
 
     @Test
+    fun retriesSynchronousStreamCreationException() = runBlocking {
+        var attempts = 0
+        val upstream = repository {
+            attempts += 1
+            if (attempts < 3) throw IOException("stream setup failed")
+            flow { emit(MarketDataResult.Success(quote())) }
+        }
+        val retrying = RetryingMarketDataStreamRepository(
+            upstream = upstream,
+            maxRetries = 2,
+            initialDelayMillis = 0,
+            maxDelayMillis = 0
+        )
+        val received = mutableListOf<MarketDataResult<MarketQuote>>()
+
+        retrying.observeQuotes("XAUUSD").collect { received += it }
+
+        assertEquals(3, attempts)
+        assertEquals(1, received.size)
+        assertTrue(received.single() is MarketDataResult.Success)
+    }
+
+    @Test
     fun stopsAfterConfiguredRetryLimit() = runBlocking {
         var attempts = 0
         val upstream = repository {
