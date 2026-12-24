@@ -177,6 +177,12 @@ fun AurismCandleChart(
             val plotWidth = right - left
             val plotHeight = bottom - top
 
+            // Very narrow layouts can leave no drawable plot area after axis margins.
+            // Skip drawing rather than deriving negative or non-finite candle geometry.
+            if (!plotWidth.isFinite() || plotWidth <= 0f ||
+                !plotHeight.isFinite() || plotHeight <= 0f
+            ) return@Canvas
+
             if (visibleCandles.isNotEmpty()) {
                 val low = minPrice ?: return@Canvas
                 val high = maxPrice ?: return@Canvas
@@ -185,7 +191,8 @@ fun AurismCandleChart(
                     ?: (kotlin.math.abs(high) * 0.001).coerceAtLeast(0.01)
                 val chartLow = if (rawRange > 0.0) low else low - chartRange / 2.0
                 val chartHigh = if (rawRange > 0.0) high else high + chartRange / 2.0
-                val slotWidth = plotWidth / visibleCandles.size
+                val slotWidth = ChartViewport.slotWidthForPlot(plotWidth, visibleCandles.size)
+                    ?: return@Canvas
                 val bodyWidth = (slotWidth * 0.58f).coerceIn(2.dp.toPx(), 9.dp.toPx())
 
                 val axisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
