@@ -81,7 +81,15 @@ Do not mark AURISM production-ready while any required gate remains unchecked. I
 - The chart-control update enlarges the remaining small controls to 48dp and keeps the control row horizontally scrollable. This is source/CI evidence only; physical-device reachability and TalkBack review remain pending.
 - This is a successful debug build, not a signed release and not evidence of physical-device testing or production readiness.
 
-## Verified CI evidence
+## Latest verified CI evidence
+
+- **Run #378:** completed successfully on 2026-12-24 for commit `22672d5e2f7720c60467e5f18fe1124d9ec42b02`.
+- Unit tests, debug APK assembly, artifact upload, and workflow cleanup all passed.
+- Artifact: `aurism-debug-apk`, 18,465,840 bytes; SHA-256 `cffcce933954bd23df713cb2eeffc8a421aa7d9ce98e4d1438a5cdee5cef9dc9`.
+- [Run #378 workflow evidence](https://github.com/sarangshilawat277-arch/AURISM-Mobile-App/actions/runs/51593116078).
+- This is a successful debug build, not a signed release and not evidence of physical-device testing or production readiness.
+
+## Previous verified CI evidence
 
 - **Run #375:** completed successfully on 2026-12-24 for commit `c9a5e1b0acdae49d34a36d7d2ae2914afc719a85`.
 - Unit tests, debug APK assembly, artifact upload, and workflow cleanup all passed.
