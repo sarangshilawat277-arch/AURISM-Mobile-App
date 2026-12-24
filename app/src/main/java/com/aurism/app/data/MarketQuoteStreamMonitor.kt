@@ -38,6 +38,7 @@ class MarketQuoteStreamMonitor(
     init {
         require(maxAgeMillis > 0L) { "Maximum quote age must be positive" }
         require(allowedFutureSkewMillis >= 0L) { "Future clock skew cannot be negative" }
+        require(idleTimeoutMillis > 0L) { "Stream idle timeout must be positive" }
     }
 
     @OptIn(FlowPreview::class)
@@ -109,7 +110,7 @@ class MarketQuoteStreamMonitor(
                     emit(
                         MarketQuoteStreamState(
                             MarketQuoteStreamStatus.ERROR,
-                            message = "Quote stream inactive for ${idleTimeoutMillis / 1_000L}s"
+                            message = "Quote stream inactive for ${if (idleTimeoutMillis >= 1_000L && idleTimeoutMillis % 1_000L == 0L) "${idleTimeoutMillis / 1_000L}s" else "${idleTimeoutMillis}ms"}"
                         )
                     )
                 } else if (error is CancellationException) {
