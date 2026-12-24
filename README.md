@@ -20,7 +20,10 @@ The repository contains a native Android application foundation and a Jetpack Co
 - Provider-neutral market quote and candle contracts with payload and freshness validation
 - Market workspace loader coordinates quote retrieval, candle validation, feed-health status and ICT analysis
 - Bounded retry wrapper retries transient provider failures with exponential backoff and preserves cancellation
-- Explicit unavailable-provider adapter; no fabricated prices or candles are displayed
+- XAUS market-data adapter for an indicative spot reference quote and documented OHLC preview intervals; no fabricated prices or candles are displayed
+- Thirty-second polling adapter with reconnect handling, explicit failure states, and unchanged-snapshot reachability heartbeats
+- XAUS preview candles remain unverified (`isClosed=false`) because the provider documentation does not establish candle timestamp boundary semantics or a confirmed-close flag; they are excluded from ICT analysis and confirmed-history replay
+- 4H provider-confirmed candles are unavailable from the current XAUS adapter; no synthetic OHLC is built from sampled spot observations
 - ICT analysis contracts and first-pass BOS, CHoCH/MSS and candidate-liquidity analysis
 - BOS evidence requires a confirmed close beyond structure plus displacement; opposing breaks against an established prior swing sequence are classified separately as CHoCH/MSS
 - Readiness gates for minimum history, malformed candles, future timestamps, stale data and closed-candle status
@@ -28,8 +31,10 @@ The repository contains a native Android application foundation and a Jetpack Co
 - Unit tests for market-data validation, workspace loading, multi-timeframe state, session-clock behavior and ICT analysis rules
 - GitHub Actions workflow for unit tests and debug APK assembly
 - Guest workspace access is available without labelling the app as a demo; no sample or synthetic market prices are shown
-- No live XAUUSD data provider is connected yet
-- TradingView Lightweight Charts Android wrapper is the selected open-source chart-library candidate; integration and attribution work remain pending
+- XAUS is connected as an indicative, read-only reference source; it is not a broker quote or executable price
+- XAUS OHLC is available only as an explicitly unverified visual preview for 1m, 5m, 15m, 30m, 1h and 1d; 4H remains unavailable pending verified candle semantics
+- TickFeed is a documentation-only candidate; no account, key, payment or connection has been created
+- TradingView Lightweight Charts Android wrapper remains a chart-library candidate; the native Compose chart is the active chart
 - No order placement or automated trade execution
 
 ## Build
@@ -49,7 +54,9 @@ The GitHub Actions workflow runs `:app:testDebugUnitTest` and then `:app:assembl
 - `data/MarketDataValidator.kt` validates incoming provider payloads and quote freshness.
 - `data/MarketWorkspaceLoader.kt` coordinates quote and candle requests, validation, feed-health status and analysis.
 - `data/RetryingMarketDataRepository.kt` provides bounded retries for transient failures.
-- `data/UnavailableMarketDataRepository.kt` is the current adapter. It deliberately reports that no provider is configured.
+- `data/XausMarketDataRepository.kt` retrieves the indicative XAUS spot reference and documented OHLC preview data, validates freshness and payloads, and marks chart bars unconfirmed when provider close semantics are undocumented.
+- `data/PollingMarketDataStreamRepository.kt` polls the permitted quote source every 30 seconds and forwards unchanged cached responses as reachability heartbeats.
+- `data/StreamingCandlePipeline.kt` keeps feed health connected on identical heartbeat snapshots without creating duplicate candle updates.
 - `MultiTimeframeWorkspaceLoader.kt` manages independent timeframe workspaces.
 - `MarketSessionClock.kt` calculates approximate global FX/metal session context using timezone-aware rules.
 - `BasicIctAnalysisEngine.kt` contains initial rule-based structure and liquidity heuristics.
@@ -72,7 +79,7 @@ TradingView access and chart integration constraints are documented in [`docs/TR
 
 ## Market data and chart integration
 
-A live XAUUSD provider must be selected and configured before the app can display live prices or candles. Provider selection must account for XAUUSD coverage, historical OHLC availability across supported timeframes, update latency, API-key security, redistribution rights, attribution and commercial-use terms.
+XAUS currently supplies an indicative XAU/USD reference quote and provider OHLC preview data. The quote is not a broker quote or executable price. Preview bars are deliberately marked unconfirmed because the public documentation does not establish whether candle timestamps denote interval starts or closes, nor expose a confirmed-close flag. Consequently, these bars are not used for ICT calculations, confirmed-history replay or 4H aggregation. See [`docs/MARKET_DATA_PROVIDER_REVIEW.md`](docs/MARKET_DATA_PROVIDER_REVIEW.md) for provider limitations and the adult-review gates for any future provider.
 
 A chart library does not automatically include a market-data feed. TradingView chart integration requires an approved library or embed path and must comply with its applicable access and licensing terms. The current TradingView tab is a placeholder, not a live chart.
 
