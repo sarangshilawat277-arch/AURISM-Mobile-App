@@ -65,6 +65,10 @@ The session clock shows approximate commonly referenced FX/metal session windows
 
 The current rule-based structure heuristic, its exact BOS/CHoCH/MSS evidence requirements, swing confirmation, displacement threshold, liquidity-reference limitations, and known caveats are documented in [`docs/ICT_ANALYSIS_METHOD.md`](docs/ICT_ANALYSIS_METHOD.md). These are transparent prototype rules, not a complete or authoritative interpretation of every ICT concept.
 
+
+
+TradingView access and chart integration constraints are documented in [`docs/TRADINGVIEW_INTEGRATION_DECISION.md`](docs/TRADINGVIEW_INTEGRATION_DECISION.md). Advanced Charts access is subject to TradingView's eligibility and licensing review; the native AURISM chart remains available regardless.
+
 ## Market data and chart integration
 
 A live XAUUSD provider must be selected and configured before the app can display live prices or candles. Provider selection must account for XAUUSD coverage, historical OHLC availability across supported timeframes, update latency, API-key security, redistribution rights, attribution and commercial-use terms.
