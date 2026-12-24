@@ -3,9 +3,10 @@ package com.aurism.app.data
 /**
  * Converts validated provider quote events into time-bucketed OHLC candles.
  *
- * Buckets are aligned to UTC epoch boundaries. Missing intervals are never
- * filled with synthetic candles. A candle becomes closed only when a later
- * provider quote proves that its interval has ended.
+ * Buckets are aligned to UTC epoch boundaries. `Candle.timestampMillis` is
+ * consistently the candle close timestamp (bucket start + interval). Missing
+ * intervals are never filled with synthetic candles. A candle becomes closed
+ * only when a later provider quote proves that its interval has ended.
  *
  * Use one instance per symbol/timeframe and call it from a single collector.
  */
@@ -22,6 +23,7 @@ class QuoteCandleAggregator(
 ) {
     private val intervalMillis = timeframe.toIntervalMillis()
     private var current: Candle? = null
+    private var currentBucketStartMillis: Long? = null
     private var lastQuoteTimestampMillis: Long? = null
 
     init {
@@ -50,10 +52,14 @@ class QuoteCandleAggregator(
         val bucketStart = (quote.timestampMillis / intervalMillis) * intervalMillis
         val completed = mutableListOf<Candle>()
         val active = current
+        val activeBucketStart = currentBucketStartMillis
 
         when {
-            active == null -> current = newCandle(bucketStart, price)
-            bucketStart == active.timestampMillis -> current = active.copy(
+            active == null -> {
+                current = newCandle(bucketStart, price)
+                currentBucketStartMillis = bucketStart
+            }
+            bucketStart == activeBucketStart -> current = active.copy(
                 high = maxOf(active.high, price),
                 low = minOf(active.low, price),
                 close = price
@@ -61,6 +67,7 @@ class QuoteCandleAggregator(
             bucketStart > active.timestampMillis -> {
                 completed += active.copy(isClosed = true)
                 current = newCandle(bucketStart, price)
+                currentBucketStartMillis = bucketStart
             }
             else -> return rejected("Quote belongs to an earlier candle interval")
         }
@@ -77,11 +84,12 @@ class QuoteCandleAggregator(
 
     fun reset() {
         current = null
+        currentBucketStartMillis = null
         lastQuoteTimestampMillis = null
     }
 
-    private fun newCandle(timestamp: Long, price: Double) = Candle(
-        timestampMillis = timestamp,
+    private fun newCandle(bucketStartMillis: Long, price: Double) = Candle(
+        timestampMillis = Math.addExact(bucketStartMillis, intervalMillis),
         open = price,
         high = price,
         low = price,

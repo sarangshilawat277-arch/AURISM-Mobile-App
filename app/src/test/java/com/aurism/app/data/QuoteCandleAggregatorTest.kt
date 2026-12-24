@@ -17,7 +17,7 @@ class QuoteCandleAggregatorTest {
         val update = aggregator.accept(quote(119_000L, 1998.0))
 
         assertTrue(update.accepted)
-        assertEquals(60_000L, update.currentCandle?.timestampMillis)
+        assertEquals(120_000L, update.currentCandle?.timestampMillis)
         assertEquals(2000.0, update.currentCandle?.open ?: 0.0, 0.0)
         assertEquals(2003.0, update.currentCandle?.high ?: 0.0, 0.0)
         assertEquals(1998.0, update.currentCandle?.low ?: 0.0, 0.0)
@@ -33,8 +33,8 @@ class QuoteCandleAggregatorTest {
 
         assertEquals(1, rollover.completedCandles.size)
         assertTrue(rollover.completedCandles.single().isClosed)
-        assertEquals(60_000L, rollover.completedCandles.single().timestampMillis)
-        assertEquals(120_000L, rollover.currentCandle?.timestampMillis)
+        assertEquals(120_000L, rollover.completedCandles.single().timestampMillis)
+        assertEquals(180_000L, rollover.currentCandle?.timestampMillis)
         assertFalse(rollover.currentCandle?.isClosed ?: true)
     }
 
@@ -45,8 +45,8 @@ class QuoteCandleAggregatorTest {
         val update = aggregator.accept(quote(305_000L, 2005.0))
 
         assertEquals(1, update.completedCandles.size)
-        assertEquals(60_000L, update.completedCandles.single().timestampMillis)
-        assertEquals(300_000L, update.currentCandle?.timestampMillis)
+        assertEquals(120_000L, update.completedCandles.single().timestampMillis)
+        assertEquals(360_000L, update.currentCandle?.timestampMillis)
     }
 
     @Test
@@ -61,7 +61,7 @@ class QuoteCandleAggregatorTest {
         assertFalse(wrongSymbol.accepted)
         assertFalse(outOfOrder.accepted)
         assertFalse(invalid.accepted)
-        assertEquals(60_000L, aggregator.currentCandle()?.timestampMillis)
+        assertEquals(120_000L, aggregator.currentCandle()?.timestampMillis)
         assertNull(wrongSymbol.completedCandles.firstOrNull())
     }
 

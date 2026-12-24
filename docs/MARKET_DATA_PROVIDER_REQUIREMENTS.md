@@ -6,7 +6,7 @@ AURISM must not display live XAUUSD prices until a provider is selected and its 
 
 - Explicit XAUUSD instrument coverage (not an unrelated gold benchmark or delayed reference price).
 - Clear quote timestamp and documented update frequency.
-- Explicit candle-open/candle-close timestamp semantics and a reliable closed-candle indicator; forming candles must not be marked closed. The app normalizes `Candle.timestampMillis` to the candle close timestamp before analysis.
+- Explicit candle-open/candle-close timestamp semantics and a reliable closed-candle indicator; forming candles must not be marked closed. `Candle.timestampMillis` must represent the candle close timestamp for both historical and streamed candles.
 - OHLC candle history for 1m, 5m, 15m, 1H, 4H, and 1D.
 - A documented streaming option or a clearly stated polling interval.
 - Stable symbol mapping, timezone rules, and candle-boundary definitions.

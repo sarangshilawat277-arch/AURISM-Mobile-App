@@ -29,9 +29,9 @@ This document describes the provider-neutral streaming path. It is an integratio
 
 ## Candle timestamp and boundary requirements
 
-The current quote aggregator aligns buckets to UTC epoch boundaries. This is a deliberate generic default, not a universal market convention. Before connecting a provider, confirm its XAUUSD session calendar and the exact boundary rules for 1m, 5m, 15m, 1H, 4H, and 1D candles. If the provider uses different boundaries, the adapter or aggregator must normalize them explicitly and tests must cover daylight-saving transitions and session gaps.
+The current quote aggregator aligns bucket starts to UTC epoch boundaries and stores `Candle.timestampMillis` as the corresponding candle **close timestamp** (bucket start plus timeframe duration). This is a deliberate generic default, not a universal market convention. Before connecting a provider, confirm its XAUUSD session calendar and the exact boundary rules for 1m, 5m, 15m, 1H, 4H, and 1D candles. If the provider uses different boundaries, the adapter or aggregator must normalize them explicitly and tests must cover daylight-saving transitions and session gaps.
 
-Provider-supplied historical candles must be normalized so `Candle.timestampMillis` has the close-time meaning expected by `TimeframeFreshnessPolicy` and ICT readiness checks. The provider's explicit closed/forming indicator must be preserved. A latest forming candle must not be passed to closed-candle ICT analysis.
+Provider-supplied historical candles must be normalized to the same close-time convention: `Candle.timestampMillis` is the candle close timestamp. Streaming aggregation uses this same convention, so ICT event timestamps remain consistent between historical and streamed data. The provider's explicit closed/forming indicator must be preserved. A latest forming candle must not be passed to closed-candle ICT analysis.
 
 ## UI integration gate
 
