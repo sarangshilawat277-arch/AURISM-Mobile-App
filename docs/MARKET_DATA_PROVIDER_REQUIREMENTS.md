@@ -1,6 +1,6 @@
 # AURISM market-data provider requirements
 
-AURISM must not display live XAUUSD prices until a provider is selected and its terms have been checked for the intended app distribution.
+AURISM may display XAUS data only in its explicitly labelled indicative-reference and unverified-preview roles, subject to the provider's published attribution conditions. No production provider is selected for confirmed OHLC history or ICT candle analysis.
 
 ## Required capabilities
 
@@ -40,7 +40,7 @@ A chart renderer and a market-data provider are separate components. Selecting a
 
 ## Current status
 
-No production provider is selected for confirmed OHLC history or ICT candle analysis. The XAUS indicative quote adapter is connected for read-only reference pricing, but that does not satisfy the production candle-feed requirements above. The app must continue to show an explicit unavailable state for provider-confirmed chart candles and ICT analysis until all checks above are satisfied.
+No production provider is selected for confirmed OHLC history or ICT candle analysis. The XAUS adapter supplies an indicative reference quote and maps public chart-endpoint OHLC points into explicitly unverified preview candles (`isClosed=false`) for supported intervals. These previews may be rendered, but remain excluded from ICT analysis, historical replay, and confirmed 4H aggregation. Provider-confirmed candle history and ICT analysis must continue to show an unavailable/not-verified state until all checks above are satisfied.
 
 
 ## Current integration foundation
@@ -69,7 +69,7 @@ This is a preliminary documentation review, not legal approval. No provider belo
 
 ## Screening conclusion
 
-No reviewed free tier is currently confirmed to satisfy both (a) the required XAUUSD intraday candle coverage and (b) permission to display the feed to AURISM app users. Therefore the provider-neutral confirmed-candle repository remains in its explicit unavailable state. XAUS supplies a separate indicative reference quote only; it is not a substitute for provider-confirmed OHLC history. This is intentional and safer than embedding a free personal-use key or presenting delayed/daily-only prices as a live intraday feed.
+No reviewed free tier is currently confirmed to satisfy both (a) the required XAUUSD intraday candle coverage and (b) permission to display the feed to AURISM app users. Therefore the provider-neutral confirmed-candle repository remains in its explicit unavailable state. XAUS supplies an indicative reference quote plus unverified OHLC preview points; neither is a substitute for provider-confirmed OHLC history. This is intentional and safer than embedding a free personal-use key or presenting delayed/daily-only prices as a live intraday feed.
 
 A future provider can be added without changing the chart renderer: implement the existing `MarketDataRepository` contract, validate quotes/candles, and pass only validated data to the workspace. Keep provider credentials out of the Android client and public repository.
 
@@ -94,7 +94,7 @@ This is a promising candidate, not yet a connected or approved AURISM feed. Befo
 4. The documented chart intervals do not include 4h. A 4h series would need carefully aligned aggregation from 1h candles, after the provider confirms candle boundaries and closure semantics.
 5. Keep the chart label explicit: "Indicative XAU/USD reference data · XAUS", not broker-specific XAUUSD pricing or an execution quote.
 
-Until these checks are implemented and tested, XAUS may supply only the separately labelled indicative quote; the confirmed-candle chart provider remains unavailable. No sample values are to be substituted.
+Until these checks are implemented and tested, XAUS chart points may be shown only as unverified previews, and its quote only as a separately labelled indicative reference. The confirmed-candle chart provider remains unavailable. No sample values are to be substituted.
 
 
 ## XAUS adapter implementation status (2026-12-24)
@@ -116,12 +116,6 @@ The Android app now includes `XausMarketDataRepository` for the public
 **Important limitation:** the XAUS chart endpoint documents OHLC fields and
 Unix-second timestamps but does not clearly specify whether each timestamp is
 the candle open or close, nor does it provide a confirmed-close flag in the
-published payload description. Therefore the current adapter intentionally
-does not map those records into AURISM candles. The native chart and ICT
-analysis remain unavailable until XAUS confirms timestamp boundaries and
-candle finality (or a separately permitted candle source is selected). The
-4H aggregator is ready for correctly timestamped, provider-confirmed closed
-1H candles, but it is not fed unverified chart data.
+published payload description. Therefore the current adapter maps those records only into AURISM preview candles with `isClosed=false`. The native chart may render them as unverified visual previews, but they are excluded from ICT analysis, replay, and confirmed 4H aggregation. Confirmed OHLC history and provider-backed ICT analysis remain unavailable until XAUS confirms timestamp boundaries and candle finality (or a separately permitted candle source is selected). The 4H aggregator is ready for correctly timestamped, provider-confirmed closed 1H candles, but it is not fed unverified chart data.
 
-This is a real connected reference-price endpoint, not a complete live
-candlestick feed. Do not describe the chart or ICT candle analysis as live yet.
+This is a real connected reference-price endpoint and an unverified chart-preview source, not a complete live confirmed-candlestick feed. Do not describe the chart preview or ICT candle analysis as confirmed/live.
