@@ -131,6 +131,7 @@ fun analysisSnapshotValidationError(
         !snapshot.timeframe.equals(requestedTimeframe, ignoreCase = true)
     ) return "Snapshot symbol/timeframe mismatch"
     if (verifiedCandles.isEmpty()) return "Verified candle history is empty"
+    if (!verifiedCandles.last().isClosed) return "Latest verified candle is still forming"
     if (allowedFutureSkewMillis < 0L) return "Allowed future skew cannot be negative"
     if (snapshot.evaluatedAtEpochMillis <= 0L || nowEpochMillis <= 0L) return "Snapshot evaluation timestamp is invalid"
     if (snapshot.evaluatedAtEpochMillis > nowEpochMillis &&
