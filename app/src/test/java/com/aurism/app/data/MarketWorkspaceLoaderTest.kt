@@ -580,7 +580,7 @@ class MarketWorkspaceLoaderTest {
     }
 
     @Test
-    fun formingCandlesAreRejectedBeforeChartAndIctAnalysis() = runBlocking {
+    fun formingCandlesAreDisplayedAsUnverifiedPreviewButNeverAnalysed() = runBlocking {
         val formingCandles = validCandles().toMutableList().also { candles ->
             candles[candles.lastIndex] = candles.last().copy(isClosed = false)
         }
@@ -605,12 +605,12 @@ class MarketWorkspaceLoaderTest {
 
         val state = MarketWorkspaceLoader(repository, engine).refresh("XAUUSD", "15m")
 
-        assertEquals(emptyList<Candle>(), state.candles)
+        assertEquals(formingCandles, state.candles)
         assertNull(state.analysis)
         assertEquals(0, analysisCalls)
-        assertTrue(state.chartStatus.contains("forming candle"))
+        assertTrue(state.chartStatus.contains("Unconfirmed OHLC preview"))
         assertTrue(state.analysisStatus.contains("only provider-confirmed closed candles"))
-        assertEquals(FeedConnectionStatus.INVALID, state.chartConnectionStatus)
+        assertEquals(FeedConnectionStatus.UNVERIFIED, state.chartConnectionStatus)
     }
 
     private fun validCandles(): List<Candle> = (0 until 30).map { index ->
