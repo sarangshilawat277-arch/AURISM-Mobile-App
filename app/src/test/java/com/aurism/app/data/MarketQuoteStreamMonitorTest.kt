@@ -111,7 +111,7 @@ class MarketQuoteStreamMonitorTest {
 
         assertEquals(1, states.size)
         assertEquals(MarketQuoteStreamStatus.ERROR, states.single().status)
-        assertEquals("Quote stream inactive for 0s", states.single().message)
+        assertEquals("Quote stream inactive for 25ms", states.single().message)
         assertNull(states.single().quote)
     }
 

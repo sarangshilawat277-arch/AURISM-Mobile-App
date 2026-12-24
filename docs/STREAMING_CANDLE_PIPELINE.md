@@ -21,6 +21,7 @@ This document describes the provider-neutral streaming path. It is an integratio
 - Retry delays are bounded; cancellation is never retried or translated into a provider error.
 - Ordinary provider `Unavailable` and `Failure` result events are surfaced as-is and are not automatically retried by the transport wrapper.
 - Invalid and stale quote events do not become chart prices.
+- If no event arrives within the monitor idle timeout (90 seconds by default), the monitor emits an explicit error state with no quote. This detects a silent feed stall; it does not itself restart the provider collection. A lifecycle owner or provider-specific reconnect policy must decide when to start a new collection.
 - On disconnect, history retains the last verified candles for context, but the UI must show the feed as disconnected and must not imply that retained values are current.
 - When reconnecting, the adapter must define whether it resumes from a sequence/cursor or starts a fresh stream. Duplicate and out-of-order quotes are rejected by the aggregator.
 - If a reconnect resumes inside the same candle bucket, history preserves the prior open/high/low and updates the close. Volume is retained only when one side is missing; when both pre- and post-reconnect volume values exist, the merged volume is set to unknown because providers differ on whether volume is cumulative or incremental. A provider-specific volume contract is required before safely combining those values.
