@@ -47,6 +47,23 @@ internal object ChartViewport {
         val localIndex = ((x - plotLeft) / slotWidth).toInt().coerceIn(0, visibleCount - 1)
         return (visibleStartIndex + localIndex).takeIf { it < endExclusive }
     }
+    /** Maps a tap inside the plot rectangle to its absolute visible candle index. */
+    fun candleIndexAtPoint(
+        x: Float,
+        y: Float,
+        plotLeft: Float,
+        plotRight: Float,
+        plotTop: Float,
+        plotBottom: Float,
+        visibleStartIndex: Int,
+        visibleCount: Int,
+        candleCount: Int
+    ): Int? {
+        if (!y.isFinite() || !plotTop.isFinite() || !plotBottom.isFinite()) return null
+        if (plotBottom <= plotTop || y < plotTop || y > plotBottom) return null
+        return candleIndexAtX(x, plotLeft, plotRight, visibleStartIndex, visibleCount, candleCount)
+    }
+
     /** Moves through available history without integer overflow. Positive deltas show older candles. */
     fun panBy(offset: Int, delta: Int, candleCount: Int, visibleCount: Int): Int {
         val maximum = maxPanOffset(candleCount, visibleCount)
