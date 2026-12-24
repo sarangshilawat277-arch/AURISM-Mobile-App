@@ -70,7 +70,7 @@ This checklist separates implemented prototype capabilities from items that must
 
 Do not mark AURISM production-ready while any required gate remains unchecked. In particular, a successful debug build does not mean live charts, production authentication, commercial data rights, or a store-ready release are complete.
 
-**Current chart status:** The dashboard receives a separately labelled XAUS indicative XAU/USD reference quote. XAUS OHLC chart responses are not mapped into AURISM candles because the reviewed documentation does not establish candle timestamp boundaries or provider-confirmed close semantics. Consequently, confirmed OHLC history, ICT candle analysis from provider data, and the 4H chart feed remain unavailable. Provider rights review, candle-boundary verification, full provider integration tests, and physical-device validation remain open.
+**Current chart status:** The dashboard receives a separately labelled XAUS indicative XAU/USD reference quote and renders unverified preview candles from XAUS OHLC points and/or 30-second indicative quote snapshots. These preview bars are explicitly `isClosed=false` and are excluded from ICT analysis, historical replay, and confirmed 4H aggregation. XAUS documentation does not establish candle timestamp boundaries or provider-confirmed close semantics. Therefore confirmed OHLC history, provider-backed ICT candle analysis, and the 4H confirmed-candle feed remain unavailable. Provider rights review, candle-boundary verification, full provider integration tests, and physical-device validation remain open.
 
 ## Verified CI evidence
 
@@ -133,3 +133,11 @@ Capture screenshots or a short test record for failures and fix them before sign
 - PR #9 timestamp-freshness validation fix was merged; main-branch CI run #405 passed unit tests, debug APK assembly, artifact upload, and cleanup.
 - PR #10 changed the connected feed health label from `LIVE` to `CONNECTED` to avoid implying tick-level or executable pricing for the 30-second indicative XAUS reference. Its Android CI run #406 passed unit tests, debug APK assembly, artifact upload, and cleanup before merge.
 - These are debug-build checks only. They do not satisfy provider licensing, confirmed OHLC, production authentication, device testing, or signed-distribution gates.
+
+
+## Latest verified CI evidence (2026-12-24)
+
+- PR #11 documentation clarification merged to `main`; its PR workflow run #408 passed unit tests, debug APK assembly, artifact upload, and cleanup.
+- Main-branch workflow run #409 passed unit tests, debug APK assembly, artifact upload, and cleanup on the post-merge main commit.
+- [Main CI run #409](https://github.com/sarangshilawat277-arch/AURISM-Mobile-App/actions/runs/51616346399).
+- These are debug-build checks only. They do not satisfy provider licensing, confirmed OHLC, production authentication, physical-device testing, or signed-distribution gates.
