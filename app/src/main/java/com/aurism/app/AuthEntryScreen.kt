@@ -120,6 +120,7 @@ private fun AuthEntryScreen(
     val authRepository = remember(context) { FirebaseAuthRepository.createIfConfigured(context) }
     val scope = rememberCoroutineScope()
     val validation = validateAuthFields(email, password)
+    val emailError = validateEmailAddress(email)
     val accountCreationValidation = validateAccountCreationFields(password, confirmPassword)
 
     Surface(modifier = Modifier.fillMaxSize(), color = AuthNavy) {
@@ -160,10 +161,10 @@ private fun AuthEntryScreen(
                         label = { Text("Email address") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        isError = submitted && validation.emailError != null
+                        isError = submitted && emailError != null
                     )
-                    if (submitted && validation.emailError != null) {
-                        Text(validation.emailError!!, color = Color(0xFFFF8792), fontSize = 11.sp)
+                    if (submitted && emailError != null) {
+                        Text(emailError!!, color = Color(0xFFFF8792), fontSize = 11.sp)
                     }
                     if (!isResetMode) {
                         OutlinedTextField(
@@ -212,7 +213,7 @@ private fun AuthEntryScreen(
                     Button(
                         onClick = {
                             submitted = true
-                            val emailIsValid = validation.emailError == null
+                            val emailIsValid = emailError == null
                             val credentialsAreValid = validation.isValid &&
                                 (!isCreateAccount || accountCreationValidation.isValid)
                             if (emailIsValid && (isResetMode || credentialsAreValid)) {
