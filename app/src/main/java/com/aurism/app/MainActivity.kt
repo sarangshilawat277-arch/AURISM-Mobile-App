@@ -51,7 +51,11 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun AURISMDashboard(onExitDemo: () -> Unit = {}, isAuthenticated: Boolean = false) {
+fun AURISMDashboard(
+    onExitDemo: () -> Unit = {},
+    isAuthenticated: Boolean = false,
+    authStatusMessage: String? = null
+) {
     var selectedTimeframe by remember { mutableStateOf("15m") }
     var chartMode by remember { mutableStateOf("AURISM") }
     var selectedCandleCount by remember { mutableIntStateOf(60) }
@@ -221,6 +225,16 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}, isAuthenticated: Boolean = fals
                 Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                authStatusMessage?.let { message ->
+                    Text(
+                        message,
+                        color = Color(0xFFFFC2C8),
+                        fontSize = 12.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { androidx.compose.ui.semantics.liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
+                    )
+                }
                 Text("Market overview", color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF172A42)),
