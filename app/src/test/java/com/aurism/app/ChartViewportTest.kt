@@ -80,4 +80,23 @@ class ChartViewportTest {
         assertEquals(0, ChartViewport.panBy(20, Int.MIN_VALUE, 100, 60))
     }
 
+    @Test
+    fun chartTapMapsToVisibleAbsoluteCandleIndex() {
+        assertEquals(10, ChartViewport.candleIndexAtX(0f, 0f, 100f, 10, 5, 30))
+        assertEquals(12, ChartViewport.candleIndexAtX(50f, 0f, 100f, 10, 5, 30))
+        assertEquals(14, ChartViewport.candleIndexAtX(100f, 0f, 100f, 10, 5, 30))
+    }
+
+    @Test
+    fun chartTapRejectsPointsOutsidePlotAndEmptyHistory() {
+        assertEquals(null, ChartViewport.candleIndexAtX(-1f, 0f, 100f, 0, 5, 5))
+        assertEquals(null, ChartViewport.candleIndexAtX(101f, 0f, 100f, 0, 5, 5))
+        assertEquals(null, ChartViewport.candleIndexAtX(50f, 0f, 100f, 0, 0, 0))
+        assertEquals(null, ChartViewport.candleIndexAtX(Float.NaN, 0f, 100f, 0, 5, 5))
+    }
+
+    @Test
+    fun chartTapDoesNotReturnIndexBeyondAvailableCandles() {
+        assertEquals(4, ChartViewport.candleIndexAtX(99f, 0f, 100f, 4, 5, 5))
+    }
 }
