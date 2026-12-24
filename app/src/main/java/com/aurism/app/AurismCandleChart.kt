@@ -328,6 +328,20 @@ fun AurismCandleChart(
             }
             Surface(
                 modifier = Modifier.size(28.dp)
+                    .clickable(enabled = panOffset > 0, role = Role.Button) {
+                        panOffset = 0
+                        dragRemainder = 0f
+                    }
+                    .semantics { contentDescription = "Jump to latest candles" },
+                color = ChartGrid,
+                shape = RoundedCornerShape(7.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("»", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Surface(
+                modifier = Modifier.size(28.dp)
                     .clickable(role = Role.Button) {
                         zoomFactor = ChartViewport.normalizeZoomFactor(zoomFactor / 1.25f)
                         val visibleCount = ChartViewport.visibleCandleCount(maxVisibleCandles, zoomFactor)
