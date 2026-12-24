@@ -209,7 +209,8 @@ fun AurismCandleChart(
                 for (i in 0..4) {
                     val y = top + plotHeight * i / 4f
                     drawLine(ChartGrid, Offset(left, y), Offset(right, y), 1.dp.toPx())
-                    val price = chartHigh - chartRange * i / 4.0
+                    val price = ChartViewport.priceAtFraction(chartHigh, chartRange, i / 4.0)
+                        ?: return@Canvas
                     drawContext.canvas.nativeCanvas.drawText(
                         String.format(Locale.US, "%.2f", price),
                         right + 5.dp.toPx(),
