@@ -128,4 +128,39 @@ class StreamingCandleHistoryTest {
 
     private fun candle(timestamp: Long, closed: Boolean) =
         Candle(timestamp, 2000.0, 2001.0, 1999.0, 2000.5, isClosed = closed)
+
+    @Test
+    fun chartWorkspaceSeparatesFormingDisplayFromClosedAnalysisCandles() = runBlocking {
+        val workspace = StreamingChartWorkspace()
+        val events = listOf(
+            state(emptyList(), candle(0, false)),
+            state(listOf(candle(0, true)), candle(60_000, false)),
+            state(listOf(candle(60_000, true)), candle(120_000, false))
+        )
+
+        val snapshots = workspace.observe(events.asFlow()).toList()
+        val latest = snapshots.last()
+
+        assertEquals(listOf(0L, 60_000L, 120_000L), latest.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(0L, 60_000L), latest.analysisCandles.map { it.timestampMillis })
+        assertTrue(latest.analysisCandles.all { it.isClosed })
+        assertFalse(latest.formingCandle!!.isClosed)
+        assertEquals(120_000L, latest.formingCandle!!.timestampMillis)
+    }
+
+    @Test
+    fun chartWorkspaceKeepsVerifiedHistoryWhenStreamDisconnects() = runBlocking {
+        val workspace = StreamingChartWorkspace()
+        val events = listOf(
+            state(listOf(candle(0, true)), candle(60_000, false)),
+            StreamingCandlePipelineState(MarketQuoteStreamStatus.UNAVAILABLE, message = "offline")
+        )
+
+        val latest = workspace.observe(events.asFlow()).toList().last()
+
+        assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, latest.status)
+        assertEquals(listOf(0L, 60_000L), latest.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(0L), latest.analysisCandles.map { it.timestampMillis })
+        assertEquals("offline", latest.message)
+    }
 }
