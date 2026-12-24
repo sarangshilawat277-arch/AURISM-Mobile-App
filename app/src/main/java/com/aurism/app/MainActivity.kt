@@ -30,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.role
@@ -245,7 +247,7 @@ fun AURISMDashboard(
                         fontSize = 12.sp,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .semantics { androidx.compose.ui.semantics.liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
+                            .semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
                 Text("Market overview", color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
