@@ -256,7 +256,15 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                                 "Live prices will appear only after a permitted data source is configured.",
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
                         )
-                        Text(refreshMessage, color = ElectricBlue, fontSize = 11.sp)
+                        if (isRefreshing || quoteHealth == FeedConnectionStatus.ERROR || chartHealth == FeedConnectionStatus.ERROR) {
+                            Text(
+                                refreshMessage,
+                                color = ElectricBlue,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp,
+                                maxLines = 2
+                            )
+                        }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FeedHealthChip(label = "QUOTE", status = quoteHealth, modifier = Modifier.weight(1f))
                             FeedHealthChip(label = "CHART", status = chartHealth, modifier = Modifier.weight(1f))
