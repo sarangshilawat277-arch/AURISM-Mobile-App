@@ -86,9 +86,11 @@ class StreamingCandleHistory(
                     open = previous.open,
                     high = maxOf(previous.high, candidateForming.high),
                     low = minOf(previous.low, candidateForming.low),
+                    // Provider volume may be cumulative or incremental. Without
+                    // an explicit provider contract, adding both values could
+                    // double-count volume, so mark the merged value unknown.
                     volume = when {
-                        previous.volume != null && candidateForming.volume != null ->
-                            previous.volume + candidateForming.volume
+                        previous.volume != null && candidateForming.volume != null -> null
                         else -> candidateForming.volume ?: previous.volume
                     }
                 )
