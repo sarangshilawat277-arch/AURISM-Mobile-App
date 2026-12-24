@@ -26,8 +26,8 @@ class StreamingMarketWorkspaceTest {
         val latest = snapshots.last()
 
         assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, latest.status)
-        assertEquals(listOf(60_000L, 120_000L), latest.chartCandles.map { it.timestampMillis })
-        assertEquals(listOf(60_000L), latest.analysisCandles.map { it.timestampMillis })
+        assertEquals(listOf(120_000L, 180_000L), latest.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(120_000L), latest.analysisCandles.map { it.timestampMillis })
         assertTrue(latest.analysisCandles.all { it.isClosed })
         assertFalse(latest.formingCandle!!.isClosed)
     }
@@ -49,7 +49,7 @@ class StreamingMarketWorkspaceTest {
         val latest = workspace.observe(repository, "XAUUSD", "1m").toList().last()
 
         assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, latest.status)
-        assertEquals(listOf(60_000L), latest.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(120_000L), latest.chartCandles.map { it.timestampMillis })
         assertTrue(latest.analysisCandles.isEmpty())
         assertFalse(latest.formingCandle!!.isClosed)
     }
@@ -111,7 +111,7 @@ class StreamingMarketWorkspaceTest {
         assertEquals(2000.0, afterReconnect.formingCandle!!.open, 0.0)
         assertEquals(2004.0, afterReconnect.formingCandle!!.high, 0.0)
         assertEquals(2001.0, afterReconnect.formingCandle!!.close, 0.0)
-        assertTrue(afterReconnect.chartCandles.single().timestampMillis == 60_000L)
+        assertTrue(afterReconnect.chartCandles.single().timestampMillis == 120_000L)
     }
 
 
@@ -143,7 +143,7 @@ class StreamingMarketWorkspaceTest {
 
         assertEquals(MarketQuoteStreamStatus.ERROR, latest.status)
         assertEquals("Quote stream inactive for 25ms", latest.message)
-        assertEquals(listOf(60_000L), latest.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(120_000L), latest.chartCandles.map { it.timestampMillis })
         assertTrue(latest.analysisCandles.isEmpty())
         assertFalse(latest.formingCandle!!.isClosed)
         assertEquals(2000.0, latest.formingCandle!!.close, 0.0)
