@@ -44,6 +44,12 @@ class HistoricalCandleReplay private constructor(
         return engine.analyse(symbol, timeframe, visibleCandles)
     }
 
+    /** Moves directly to a zero-based candle index within the replay history. */
+    fun seekToIndex(index: Int): HistoricalCandleReplay {
+        require(index in history.indices) { "Replay index is outside the available history" }
+        return if (index == currentIndex) this else HistoricalCandleReplay(history, index)
+    }
+
     fun stepForward(): HistoricalCandleReplay =
         if (isAtEnd) this else HistoricalCandleReplay(history, currentIndex + 1)
 
