@@ -92,7 +92,12 @@ fun AURISMDashboard(
     val workspaceLoader = remember {
         MarketWorkspaceLoader(
             repository = RetryingMarketDataRepository(
-                FourHourAggregatingMarketDataRepository(XausMarketDataRepository())
+                FourHourAggregatingMarketDataRepository(
+                    com.aurism.app.data.CompositeMarketDataRepository(
+                        quoteRepository = XausMarketDataRepository(),
+                        candleRepository = UnavailableMarketDataRepository()
+                    )
+                )
             ),
             analysisEngine = BasicIctAnalysisEngine(nowMillis = { System.currentTimeMillis() })
         )
