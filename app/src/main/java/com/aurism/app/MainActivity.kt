@@ -291,6 +291,8 @@ fun AURISMDashboard(
                                 "Market data connected"
                             chartHealth == FeedConnectionStatus.CONNECTED ->
                                 "Chart connected · quote unavailable"
+                            quoteHealth == FeedConnectionStatus.CONNECTED && chartHealth == FeedConnectionStatus.UNVERIFIED ->
+                                "Quote connected · OHLC preview available"
                             quoteHealth == FeedConnectionStatus.CONNECTED ->
                                 "Quote connected · chart unavailable"
                             else -> "Market feed not connected"
@@ -319,7 +321,8 @@ fun AURISMDashboard(
                             fontSize = 11.sp,
                             modifier = Modifier.clickable { uriHandler.openUri("https://xaus.com/api/") }
                         )
-                        if (isRefreshing || quoteHealth == FeedConnectionStatus.ERROR || chartHealth == FeedConnectionStatus.ERROR) {
+                        if (isRefreshing || quoteHealth == FeedConnectionStatus.ERROR ||
+                            chartHealth == FeedConnectionStatus.ERROR || chartHealth == FeedConnectionStatus.UNVERIFIED) {
                             Text(
                                 refreshMessage,
                                 color = ElectricBlue,
