@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.sp
 import com.aurism.app.data.Candle
 import java.text.SimpleDateFormat
@@ -62,6 +64,10 @@ fun AurismCandleChart(
     var panOffset by remember { mutableIntStateOf(0) }
     var dragRemainder by remember { mutableFloatStateOf(0f) }
     var zoomFactor by remember { mutableFloatStateOf(1f) }
+    var selectedCandleIndex by remember { mutableIntStateOf(-1) }
+    val density = LocalDensity.current
+    val plotLeftPx = with(density) { 8.dp.toPx() }
+    val plotRightMarginPx = with(density) { 58.dp.toPx() }
     val effectiveVisibleCandles = ChartViewport.visibleCandleCount(maxVisibleCandles, zoomFactor)
     val maxPanOffset = ChartViewport.maxPanOffset(candles.size, effectiveVisibleCandles)
 
@@ -75,6 +81,7 @@ fun AurismCandleChart(
     LaunchedEffect(chartTimeframe) {
         panOffset = 0
         dragRemainder = 0f
+        selectedCandleIndex = -1
     }
 
     // A deliberate reset is the only action that returns the chart to its default view.
@@ -82,6 +89,7 @@ fun AurismCandleChart(
         panOffset = 0
         dragRemainder = 0f
         zoomFactor = 1f
+        selectedCandleIndex = -1
     }
     val startIndex = (candles.size - effectiveVisibleCandles - panOffset).coerceAtLeast(0)
     val visibleCandles = candles.drop(startIndex).take(effectiveVisibleCandles)
@@ -106,6 +114,18 @@ fun AurismCandleChart(
         modifier = modifier.fillMaxWidth().height(230.dp)
             .background(ChartBackground).padding(8.dp)
             .semantics { contentDescription = chartDescription }
+            .pointerInput(startIndex, visibleCandles.size, plotLeftPx, plotRightMarginPx) {
+                detectTapGestures { tap ->
+                    selectedCandleIndex = ChartViewport.candleIndexAtX(
+                        x = tap.x,
+                        plotLeft = plotLeftPx,
+                        plotRight = size.width - plotRightMarginPx,
+                        visibleStartIndex = startIndex,
+                        visibleCount = visibleCandles.size,
+                        candleCount = candles.size
+                    ) ?: -1
+                }
+            }
             .pointerInput(candles.size, maxVisibleCandles) {
                 detectTransformGestures { _, pan, zoomChange, _ ->
                     val nextZoom = ChartViewport.normalizeZoomFactor(zoomFactor * zoomChange)
@@ -265,9 +285,17 @@ fun AurismCandleChart(
                 modifier = Modifier.align(Alignment.Center))
         } else {
             Row(Modifier.align(Alignment.TopStart).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val selectedLocalIndex = selectedCandleIndex - startIndex
+                val selectedCandle = visibleCandles.getOrNull(selectedLocalIndex)
                 Column {
-                    Text("H  ${formatPrice(maxPrice)}", color = BullishCandle, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                    Text("L  ${formatPrice(minPrice)}", color = BearishCandle, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    if (selectedCandle != null) {
+                        Text("O ${formatPrice(selectedCandle.open)}  H ${formatPrice(selectedCandle.high)}", color = BullishCandle, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                        Text("L ${formatPrice(selectedCandle.low)}  C ${formatPrice(selectedCandle.close)}", color = BearishCandle, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                        Text(formatTime(selectedCandle.timestampMillis), color = ChartText, fontSize = 8.sp)
+                    } else {
+                        Text("H  ${formatPrice(maxPrice)}", color = BullishCandle, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Text("L  ${formatPrice(minPrice)}", color = BearishCandle, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
