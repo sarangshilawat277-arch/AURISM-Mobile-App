@@ -62,9 +62,8 @@ fun AurismCandleChart(
     var panOffset by remember { mutableIntStateOf(0) }
     var dragRemainder by remember { mutableFloatStateOf(0f) }
     var zoomFactor by remember { mutableFloatStateOf(1f) }
-    val effectiveVisibleCandles = (maxVisibleCandles / zoomFactor)
-        .toInt().coerceIn(10, 250)
-    val maxPanOffset = (candles.size - effectiveVisibleCandles).coerceAtLeast(0)
+    val effectiveVisibleCandles = ChartViewport.visibleCandleCount(maxVisibleCandles, zoomFactor)
+    val maxPanOffset = ChartViewport.maxPanOffset(candles.size, effectiveVisibleCandles)
 
     // New candles should not unexpectedly reset the user's zoom or chart position.
     // Only clamp the horizontal offset when the available history or base window changes.
@@ -109,20 +108,17 @@ fun AurismCandleChart(
             .semantics { contentDescription = chartDescription }
             .pointerInput(candles.size, maxVisibleCandles) {
                 detectTransformGestures { _, pan, zoomChange, _ ->
-                    val nextZoom = (zoomFactor * zoomChange).coerceIn(0.4f, 4f)
+                    val nextZoom = ChartViewport.normalizeZoomFactor(zoomFactor * zoomChange)
                     if (nextZoom != zoomFactor) {
                         zoomFactor = nextZoom
-                        panOffset = panOffset.coerceIn(
-                            0, (candles.size - (maxVisibleCandles / zoomFactor).toInt().coerceIn(10, 250)).coerceAtLeast(0)
-                        )
+                        panOffset = ChartViewport.clampPanOffset(panOffset, candles.size, ChartViewport.visibleCandleCount(maxVisibleCandles, zoomFactor))
                     }
-                    val visibleCount = (maxVisibleCandles / zoomFactor).toInt().coerceIn(10, 250)
+                    val visibleCount = ChartViewport.visibleCandleCount(maxVisibleCandles, zoomFactor)
                     val slotWidth = ((size.width - 66.dp.toPx()) / visibleCount).coerceAtLeast(1f)
                     dragRemainder += -pan.x
                     val candleShift = (dragRemainder / slotWidth).toInt()
                     if (candleShift != 0) {
-                        val maxOffset = (candles.size - visibleCount).coerceAtLeast(0)
-                        panOffset = (panOffset + candleShift).coerceIn(0, maxOffset)
+                        panOffset = ChartViewport.clampPanOffset(panOffset + candleShift, candles.size, visibleCount)
                         dragRemainder -= candleShift * slotWidth
                     }
                 }
@@ -304,9 +300,9 @@ fun AurismCandleChart(
             Surface(
                 modifier = Modifier.size(28.dp)
                     .clickable(role = Role.Button) {
-                        zoomFactor = (zoomFactor / 1.25f).coerceIn(0.4f, 4f)
-                        val visibleCount = (maxVisibleCandles / zoomFactor).toInt().coerceIn(10, 250)
-                        panOffset = panOffset.coerceIn(0, (candles.size - visibleCount).coerceAtLeast(0))
+                        zoomFactor = ChartViewport.normalizeZoomFactor(zoomFactor / 1.25f)
+                        val visibleCount = ChartViewport.visibleCandleCount(maxVisibleCandles, zoomFactor)
+                        panOffset = ChartViewport.clampPanOffset(panOffset, candles.size, visibleCount)
                     }
                     .semantics { contentDescription = "Zoom out" },
                 color = ChartGrid,
@@ -319,9 +315,9 @@ fun AurismCandleChart(
             Surface(
                 modifier = Modifier.size(28.dp)
                     .clickable(role = Role.Button) {
-                        zoomFactor = (zoomFactor * 1.25f).coerceIn(0.4f, 4f)
-                        val visibleCount = (maxVisibleCandles / zoomFactor).toInt().coerceIn(10, 250)
-                        panOffset = panOffset.coerceIn(0, (candles.size - visibleCount).coerceAtLeast(0))
+                        zoomFactor = ChartViewport.normalizeZoomFactor(zoomFactor * 1.25f)
+                        val visibleCount = ChartViewport.visibleCandleCount(maxVisibleCandles, zoomFactor)
+                        panOffset = ChartViewport.clampPanOffset(panOffset, candles.size, visibleCount)
                     }
                     .semantics { contentDescription = "Zoom in" },
                 color = ChartGrid,
