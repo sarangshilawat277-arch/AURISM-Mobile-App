@@ -86,4 +86,32 @@ class StreamingMarketWorkspaceTest {
         assertEquals(null, reset.formingCandle)
     }
 
+
+    @Test
+    fun reconnectInsideSameBucketPreservesObservedRangeAcrossWorkspace() = runBlocking {
+        val workspace = StreamingMarketWorkspace(
+            pipeline = StreamingCandlePipeline(
+                MarketQuoteStreamMonitor(nowMillis = { 300_000L }, maxAgeMillis = 300_000L)
+            )
+        )
+
+        val firstConnection = repository(
+            success(100_000L, 2000.0),
+            success(110_000L, 2004.0)
+        )
+        workspace.observe(firstConnection, "XAUUSD", "1m").toList()
+        val beforeReconnect = workspace.snapshot().formingCandle!!
+        assertEquals(2000.0, beforeReconnect.open, 0.0)
+        assertEquals(2004.0, beforeReconnect.high, 0.0)
+
+        val secondConnection = repository(success(120_000L, 2001.0))
+        val afterReconnect = workspace.observe(secondConnection, "XAUUSD", "1m").toList().last()
+
+        assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, afterReconnect.status)
+        assertEquals(2000.0, afterReconnect.formingCandle!!.open, 0.0)
+        assertEquals(2004.0, afterReconnect.formingCandle!!.high, 0.0)
+        assertEquals(2001.0, afterReconnect.formingCandle!!.close, 0.0)
+        assertTrue(afterReconnect.chartCandles.single().timestampMillis == 60_000L)
+    }
+
 }
