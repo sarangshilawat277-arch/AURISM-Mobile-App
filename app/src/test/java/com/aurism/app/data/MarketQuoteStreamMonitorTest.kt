@@ -48,6 +48,39 @@ class MarketQuoteStreamMonitorTest {
         assertNull(states[1].quote)
     }
 
+
+    @Test
+    fun convertsUnexpectedStreamTerminationIntoErrorState() = runBlocking {
+        val brokenRepository = object : MarketDataStreamRepository {
+            override fun observeQuotes(symbol: String) = kotlinx.coroutines.flow.flow<MarketDataResult<MarketQuote>> {
+                throw IllegalStateException("Socket closed")
+            }
+        }
+
+        val states = monitor().observe(brokenRepository, "XAUUSD").toList()
+
+        assertEquals(1, states.size)
+        assertEquals(MarketQuoteStreamStatus.ERROR, states.single().status)
+        assertEquals("Socket closed", states.single().message)
+        assertNull(states.single().quote)
+    }
+
+    @Test
+    fun doesNotConvertCoroutineCancellationIntoFeedError() = runBlocking {
+        val cancelledRepository = object : MarketDataStreamRepository {
+            override fun observeQuotes(symbol: String) = kotlinx.coroutines.flow.flow<MarketDataResult<MarketQuote>> {
+                throw kotlinx.coroutines.CancellationException("Caller cancelled")
+            }
+        }
+
+        try {
+            monitor().observe(cancelledRepository, "XAUUSD").toList()
+            throw AssertionError("Cancellation must propagate")
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            assertEquals("Caller cancelled", cancelled.message)
+        }
+    }
+
     private fun monitor() = MarketQuoteStreamMonitor(nowMillis = { now })
 
     private fun quote(
