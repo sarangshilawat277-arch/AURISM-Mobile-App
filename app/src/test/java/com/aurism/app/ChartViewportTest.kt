@@ -44,4 +44,26 @@ class ChartViewportTest {
     fun visibleCandleCountRejectsInvalidBaseWindow() {
         ChartViewport.visibleCandleCount(5, 1f)
     }
+
+    @Test
+    fun maxPanOffsetMatchesScrollableHistory() {
+        assertEquals(40, ChartViewport.maxPanOffset(candleCount = 100, visibleCount = 60))
+        assertEquals(0, ChartViewport.maxPanOffset(candleCount = 40, visibleCount = 60))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun maxPanOffsetRejectsNegativeCandleCount() {
+        ChartViewport.maxPanOffset(candleCount = -1, visibleCount = 60)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun maxPanOffsetRejectsInvalidVisibleWindow() {
+        ChartViewport.maxPanOffset(candleCount = 100, visibleCount = 0)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun clampPanOffsetRejectsNegativeCandleCount() {
+        ChartViewport.clampPanOffset(offset = 0, candleCount = -1, visibleCount = 60)
+    }
+
 }
