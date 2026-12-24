@@ -3,6 +3,9 @@ package com.aurism.app.data
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class StreamingCandleHistoryTest {
@@ -28,6 +31,25 @@ class StreamingCandleHistoryTest {
 
         val trimmed = history.accept(state(listOf(candle(120_000, true)), candle(180_000, false)))
         assertEquals(listOf(60_000L, 120_000L, 180_000L), trimmed.chartCandles.map { it.timestampMillis })
+    }
+
+    @Test
+    fun observeAccumulatesPipelineEventsIntoChartSnapshots() = runBlocking {
+        val history = StreamingCandleHistory()
+        val events = listOf(
+            state(emptyList(), candle(0, false)),
+            state(listOf(candle(0, true)), candle(60_000, false)),
+            StreamingCandlePipelineState(
+                MarketQuoteStreamStatus.UNAVAILABLE,
+                message = "stream ended"
+            )
+        )
+
+        val snapshots = history.observe(events.asFlow()).toList()
+
+        assertEquals(listOf(1, 2, 2), snapshots.map { it.chartCandles.size })
+        assertEquals(listOf(0L, 60_000L), snapshots.last().chartCandles.map { it.timestampMillis })
+        assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, snapshots.last().status)
     }
 
     @Test

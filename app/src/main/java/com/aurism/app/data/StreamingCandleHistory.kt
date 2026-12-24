@@ -1,5 +1,8 @@
 package com.aurism.app.data
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
 /**
  * Stateful, bounded history for one StreamingCandlePipeline collector.
  *
@@ -81,6 +84,13 @@ class StreamingCandleHistory(
         status: MarketQuoteStreamStatus = MarketQuoteStreamStatus.UNAVAILABLE,
         message: String = "No stream updates"
     ) = StreamingCandleHistorySnapshot(status, closed.toList(), forming, message)
+
+    /**
+     * Accumulates pipeline deltas into chart-ready snapshots.
+     * Use one history instance per collector; this stateful buffer is not shared.
+     */
+    fun observe(states: Flow<StreamingCandlePipelineState>): Flow<StreamingCandleHistorySnapshot> =
+        states.map { state -> accept(state) }
 
     private fun Candle.hasValidValues(): Boolean {
         val prices = listOf(open, high, low, close)
