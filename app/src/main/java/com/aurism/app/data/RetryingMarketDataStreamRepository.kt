@@ -3,6 +3,8 @@ package com.aurism.app.data
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.retryWhen
 
 /**
@@ -31,7 +33,11 @@ class RetryingMarketDataStreamRepository(
     }
 
     override fun observeQuotes(symbol: String): Flow<MarketDataResult<MarketQuote>> =
-        upstream.observeQuotes(symbol).retryWhen { cause, attempt ->
+        flow {
+            // Defer provider stream creation into collection so synchronous
+            // setup exceptions are covered by the same bounded retry policy.
+            upstream.observeQuotes(symbol).collect { emit(it) }
+        }.retryWhen { cause, attempt ->
             if (cause is CancellationException || attempt >= maxRetries) {
                 false
             } else {
