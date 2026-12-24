@@ -43,7 +43,10 @@ internal object ChartViewport {
         if (visibleCount == 0 || x < plotLeft || x > plotRight) return null
         val endExclusive = (visibleStartIndex.toLong() + visibleCount).coerceAtMost(candleCount.toLong()).toInt()
         if (visibleStartIndex >= endExclusive) return null
-        val slotWidth = (plotRight - plotLeft) / visibleCount
+        val plotWidth = plotRight - plotLeft
+        if (!plotWidth.isFinite() || plotWidth <= 0f) return null
+        val slotWidth = plotWidth / visibleCount
+        if (!slotWidth.isFinite() || slotWidth <= 0f) return null
         val availableCount = endExclusive - visibleStartIndex
         val localIndex = ((x - plotLeft) / slotWidth).toInt()
             .coerceIn(0, availableCount - 1)
