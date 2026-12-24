@@ -399,6 +399,41 @@ fun AurismCandleChart(
         ) {
             val panStep = (effectiveVisibleCandles / 4).coerceAtLeast(1)
             if (selectedCandleTimestampMillis != null) {
+                val selectedVisibleIndex = visibleCandles.indexOfFirst {
+                    it.timestampMillis == selectedCandleTimestampMillis
+                }
+                Surface(
+                    modifier = Modifier.size(28.dp)
+                        .clickable(enabled = selectedVisibleIndex > 0, role = Role.Button) {
+                            selectedCandleTimestampMillis =
+                                visibleCandles.getOrNull(selectedVisibleIndex - 1)?.timestampMillis
+                        }
+                        .semantics { contentDescription = "Inspect previous visible candle" },
+                    color = ChartGrid,
+                    shape = RoundedCornerShape(7.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("←", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Surface(
+                    modifier = Modifier.size(28.dp)
+                        .clickable(
+                            enabled = selectedVisibleIndex >= 0 &&
+                                selectedVisibleIndex < visibleCandles.lastIndex,
+                            role = Role.Button
+                        ) {
+                            selectedCandleTimestampMillis =
+                                visibleCandles.getOrNull(selectedVisibleIndex + 1)?.timestampMillis
+                        }
+                        .semantics { contentDescription = "Inspect next visible candle" },
+                    color = ChartGrid,
+                    shape = RoundedCornerShape(7.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("→", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 Surface(
                     modifier = Modifier.size(28.dp)
                         .clickable(role = Role.Button) {
