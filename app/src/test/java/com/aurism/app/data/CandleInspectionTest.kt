@@ -8,13 +8,14 @@ import org.junit.Test
 
 class CandleInspectionTest {
     private fun candle(
+        timestampMillis: Long = 60_000L,
         open: Double = 100.0,
         high: Double = 108.0,
         low: Double = 96.0,
         close: Double = 105.0,
         volume: Double? = 42.0,
         isClosed: Boolean = true
-    ) = Candle(60_000L, open, high, low, close, volume, isClosed)
+    ) = Candle(timestampMillis, open, high, low, close, volume, isClosed)
 
     @Test
     fun bullishCandleReportsDirectionRangeBodyAndVolume() {
@@ -55,5 +56,20 @@ class CandleInspectionTest {
     @Test(expected = IllegalArgumentException::class)
     fun nonFiniteVolumeIsRejected() {
         CandleInspection.from(candle(volume = Double.NaN))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun zeroPriceIsRejected() {
+        CandleInspection.from(candle(open = 0.0))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun negativePriceIsRejected() {
+        CandleInspection.from(candle(low = -1.0))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun negativeTimestampIsRejected() {
+        CandleInspection.from(candle(timestampMillis = -1L))
     }
 }
