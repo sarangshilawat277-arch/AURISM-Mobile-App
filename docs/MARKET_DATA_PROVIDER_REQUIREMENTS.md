@@ -46,3 +46,7 @@ No provider is selected or connected. The app must continue to show an explicit 
 ## Current integration foundation
 
 `MarketWorkspaceLoader` coordinates a refresh across the provider-neutral repository, quote/candle validation, and the ICT analysis engine. Quote status is independent from candle status, so a quote outage does not erase a valid chart series. Invalid candle payloads are blocked before they reach either chart rendering or analysis. This coordinator is ready for a permitted provider adapter; it does not create live data by itself.
+
+## Stream inactivity handling
+
+The provider-neutral `MarketQuoteStreamMonitor` waits for the next provider event with a configurable idle timeout (90 seconds by default). If no event arrives before the timeout, it emits an explicit error state without a quote. The timeout is a safety net, not a provider heartbeat guarantee: before production use, confirm the provider's expected heartbeat/update cadence and choose a timeout that is appropriate for that feed and market session. The generic monitor does not reconnect by itself. Provider-specific reconnect, heartbeat, sequence/cursor recovery, and rate-limit handling remain the adapter's responsibility.
