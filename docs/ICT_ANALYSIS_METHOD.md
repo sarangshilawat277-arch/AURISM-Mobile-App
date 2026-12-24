@@ -29,16 +29,16 @@ The latest candle qualifies as displacement when its body is at least 1.5 times 
 
 This is a simple relative-body-size filter. It does not measure volume, volatility regime, market impact, or the full ICT concept of displacement.
 
-## BOS evidence
+## Structure break classification
 
-A bullish BOS candidate requires all of the following on the latest closed candle:
+A bullish structure break requires the latest closed bullish candle to close strictly above a confirmed swing high. The bearish case is symmetric: a bearish close strictly below a confirmed swing low. A wick crossing a level or a close exactly at the level does not qualify.
 
-1. A confirmed swing high exists in the preceding candles.
-2. The latest candle closes strictly above that swing high.
-3. The latest candle is bullish (close > open).
-4. The displacement heuristic qualifies.
+The engine classifies that break using the prior directional context:
 
-A bearish BOS candidate applies the inverse conditions below a confirmed swing low. A wick crossing a level, a close exactly at the level, or a close without displacement is not a BOS under this rule.
+- If the break is in the direction of an established prior bias, or no opposing bias is established, it is labelled BOS only when the displacement heuristic qualifies.
+- If the break is against an established prior bias, it is labelled CHoCH when displacement does not qualify, and MSS when it does.
+
+Thus, displacement is required for a BOS in this implementation. A reversal break against a clearly established prior sequence may be reported as CHoCH without displacement, or MSS with displacement. The engine does not call every close beyond a swing a BOS.
 
 ## CHoCH and MSS heuristic
 
@@ -48,7 +48,7 @@ The engine first looks for a prior directional sequence using the two latest con
 - Bearish prior bias: both the later swing high and later swing low are lower.
 - Otherwise: neutral / not established.
 
-A close through the opposing confirmed swing, against an established prior bias, is labelled CHoCH when the displacement filter does not qualify and MSS when it does. These labels are deliberately limited to this simple two-swing context; ambiguous or neutral structure is not forced into a reversal label.
+Only a break through the opposing confirmed swing against an established prior bias can be labelled CHoCH or MSS. These labels are limited to this simple two-swing context; ambiguous or neutral structure is not forced into a reversal label.
 
 ## Liquidity references
 
