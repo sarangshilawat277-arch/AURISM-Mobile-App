@@ -67,6 +67,7 @@ fun AURISMRoot() {
     val scope = rememberCoroutineScope()
     if (demoMode || authenticatedUser != null) {
         AURISMDashboard(
+            isAuthenticated = authenticatedUser != null,
             onExitDemo = {
                 if (authenticatedUser != null && authRepository != null) {
                     scope.launch { authRepository.signOut() }
