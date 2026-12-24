@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import java.util.Locale
 
 /**
  * Lifecycle-safe selector for the currently visible streaming timeframe.
@@ -34,11 +35,17 @@ class SelectedTimeframeStreamingWorkspace(
             .distinctUntilChanged()
             .flatMapLatest { timeframe ->
                 require(timeframe.isNotBlank()) { "Timeframe is required" }
+                require(timeframe.uppercase(Locale.ROOT) in SUPPORTED_TIMEFRAMES) {
+                    "Unsupported timeframe: $timeframe"
+                }
                 workspaceFactory()
                     .observe(repository, symbol, timeframe)
                     .map { snapshot ->
                         SelectedTimeframeStreamingSnapshot(timeframe, snapshot)
                     }
             }
+    }
+    private companion object {
+        val SUPPORTED_TIMEFRAMES = setOf("1M", "5M", "15M", "1H", "4H", "1D")
     }
 }
