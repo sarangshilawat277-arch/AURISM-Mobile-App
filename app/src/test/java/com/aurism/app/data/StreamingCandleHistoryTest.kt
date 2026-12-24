@@ -17,7 +17,7 @@ class StreamingCandleHistoryTest {
         assertFalse(first.chartCandles.single().isClosed)
 
         val second = history.accept(state(completed = listOf(candle(0, true)), forming = candle(60_000, false)))
-        assertEquals(listOf(0L, 60_000L), second.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(1L, 60_001L), second.chartCandles.map { it.timestampMillis })
         assertTrue(second.closedCandles.single().isClosed)
         assertFalse(second.formingCandle!!.isClosed)
     }
@@ -27,10 +27,10 @@ class StreamingCandleHistoryTest {
         val history = StreamingCandleHistory(maxCandles = 2)
         history.accept(state(listOf(candle(0, true)), candle(60_000, false)))
         val result = history.accept(state(listOf(candle(60_000, true)), candle(120_000, false)))
-        assertEquals(listOf(0L, 60_000L, 120_000L), result.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(1L, 60_001L, 120_001L), result.chartCandles.map { it.timestampMillis })
 
         val trimmed = history.accept(state(listOf(candle(120_000, true)), candle(180_000, false)))
-        assertEquals(listOf(60_000L, 120_000L, 180_000L), trimmed.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(60_001L, 120_001L, 180_001L), trimmed.chartCandles.map { it.timestampMillis })
     }
 
     @Test
@@ -48,7 +48,7 @@ class StreamingCandleHistoryTest {
         val snapshots = history.observe(events.asFlow()).toList()
 
         assertEquals(listOf(1, 2, 2), snapshots.map { it.chartCandles.size })
-        assertEquals(listOf(0L, 60_000L), snapshots.last().chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(1L, 60_001L), snapshots.last().chartCandles.map { it.timestampMillis })
         assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, snapshots.last().status)
     }
 
@@ -110,7 +110,7 @@ class StreamingCandleHistoryTest {
         val invalid = history.accept(state(emptyList(), forming = candle(0, false)))
 
         assertEquals(MarketQuoteStreamStatus.INVALID, invalid.status)
-        assertEquals(listOf(0L), invalid.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(1L), invalid.chartCandles.map { it.timestampMillis })
         assertTrue(invalid.formingCandle == null)
     }
 
@@ -121,17 +121,17 @@ class StreamingCandleHistoryTest {
         val invalidOhlc = candle(120_000, true).copy(high = 1999.0)
         val invalid = history.accept(state(listOf(invalidOhlc), candle(180_000, false)))
         assertEquals(MarketQuoteStreamStatus.INVALID, invalid.status)
-        assertEquals(listOf(0L, 60_000L), invalid.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(1L, 60_001L), invalid.chartCandles.map { it.timestampMillis })
 
         val invalidLow = candle(120_000, true).copy(low = 2000.25)
         val invalidLowResult = history.accept(state(listOf(invalidLow), candle(180_000, false)))
         assertEquals(MarketQuoteStreamStatus.INVALID, invalidLowResult.status)
-        assertEquals(listOf(0L, 60_000L), invalidLowResult.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(1L, 60_001L), invalidLowResult.chartCandles.map { it.timestampMillis })
 
         val invalidVolume = candle(120_000, true).copy(volume = Double.NaN)
         val invalidVolumeResult = history.accept(state(listOf(invalidVolume), candle(180_000, false)))
         assertEquals(MarketQuoteStreamStatus.INVALID, invalidVolumeResult.status)
-        assertEquals(listOf(0L, 60_000L), invalidVolumeResult.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(1L, 60_001L), invalidVolumeResult.chartCandles.map { it.timestampMillis })
     }
 
     @Test
@@ -140,14 +140,26 @@ class StreamingCandleHistoryTest {
         history.accept(state(listOf(candle(0, true)), candle(60_000, false)))
         val invalid = history.accept(state(listOf(candle(120_000, false)), candle(180_000, false)))
         assertEquals(MarketQuoteStreamStatus.INVALID, invalid.status)
-        assertEquals(listOf(0L, 60_000L), invalid.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(1L, 60_001L), invalid.chartCandles.map { it.timestampMillis })
+    }
+
+    @Test
+    fun rejectsZeroEpochTimestampToMatchMarketDataValidation() {
+        val history = StreamingCandleHistory()
+        history.accept(state(emptyList(), candle(60_000, false)))
+        val zeroTimestamp = Candle(0L, 2000.0, 2001.0, 1999.0, 2000.5, isClosed = true)
+
+        val invalid = history.accept(state(listOf(zeroTimestamp), candle(120_000, false)))
+
+        assertEquals(MarketQuoteStreamStatus.INVALID, invalid.status)
+        assertEquals(listOf(60_001L), invalid.chartCandles.map { it.timestampMillis })
     }
 
     private fun state(completed: List<Candle>, forming: Candle?) =
         StreamingCandlePipelineState(MarketQuoteStreamStatus.CONNECTED, completed, forming, "test")
 
     private fun candle(timestamp: Long, closed: Boolean) =
-        Candle(timestamp, 2000.0, 2001.0, 1999.0, 2000.5, isClosed = closed)
+        Candle(timestamp + 1L, 2000.0, 2001.0, 1999.0, 2000.5, isClosed = closed)
 
     @Test
     fun chartWorkspaceSeparatesFormingDisplayFromClosedAnalysisCandles() = runBlocking {
@@ -161,8 +173,8 @@ class StreamingCandleHistoryTest {
         val snapshots = workspace.observe(events.asFlow()).toList()
         val latest = snapshots.last()
 
-        assertEquals(listOf(0L, 60_000L, 120_000L), latest.chartCandles.map { it.timestampMillis })
-        assertEquals(listOf(0L, 60_000L), latest.analysisCandles.map { it.timestampMillis })
+        assertEquals(listOf(1L, 60_001L, 120_001L), latest.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(1L, 60_001L), latest.analysisCandles.map { it.timestampMillis })
         assertTrue(latest.analysisCandles.all { it.isClosed })
         assertFalse(latest.formingCandle!!.isClosed)
         assertEquals(120_000L, latest.formingCandle!!.timestampMillis)
@@ -179,8 +191,8 @@ class StreamingCandleHistoryTest {
         val latest = workspace.observe(events.asFlow()).toList().last()
 
         assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, latest.status)
-        assertEquals(listOf(0L, 60_000L), latest.chartCandles.map { it.timestampMillis })
-        assertEquals(listOf(0L), latest.analysisCandles.map { it.timestampMillis })
+        assertEquals(listOf(1L, 60_001L), latest.chartCandles.map { it.timestampMillis })
+        assertEquals(listOf(1L), latest.analysisCandles.map { it.timestampMillis })
         assertEquals("offline", latest.message)
     }
 }

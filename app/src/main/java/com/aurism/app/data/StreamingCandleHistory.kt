@@ -115,7 +115,7 @@ class StreamingCandleHistory(
 
     private fun Candle.hasValidValues(): Boolean {
         val prices = listOf(open, high, low, close)
-        return timestampMillis >= 0L &&
+        return timestampMillis > 0L &&
             prices.all { it.isFinite() && it > 0.0 } &&
             high >= maxOf(open, close, low) &&
             low <= minOf(open, close, high) &&
