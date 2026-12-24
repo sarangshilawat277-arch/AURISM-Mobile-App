@@ -146,6 +146,9 @@ fun AurismCandleChart(
                     if (nextZoom != zoomFactor) {
                         zoomFactor = nextZoom
                         panOffset = ChartViewport.clampPanOffset(panOffset, candles.size, ChartViewport.visibleCandleCount(maxVisibleCandles, zoomFactor))
+                        // The candle slot width changes with zoom; discard pixel remainder
+                        // measured using the previous width to avoid a sudden pan jump.
+                        dragRemainder = 0f
                     }
                     val visibleCount = ChartViewport.visibleCandleCount(maxVisibleCandles, zoomFactor)
                     val slotWidth = ((size.width - 66.dp.toPx()) / visibleCount).coerceAtLeast(1f)
