@@ -60,7 +60,6 @@ fun AURISMDashboard(
     isSigningOut: Boolean = false
 ) {
     var selectedTimeframe by remember { mutableStateOf("15m") }
-    var chartMode by remember { mutableStateOf("AURISM") }
     var selectedCandleCount by remember { mutableIntStateOf(60) }
     var chartResetViewKey by remember { mutableIntStateOf(0) }
     var refreshMessage by remember { mutableStateOf("Data provider not connected") }
@@ -304,33 +303,14 @@ fun AURISMDashboard(
                 MarketSessionCard(snapshot = sessionSnapshot)
 
                 Text("Chart workspace", color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("AURISM", "TradingView").forEach { mode ->
-                        val selected = chartMode == mode
-                        Surface(
-                            color = if (selected) ElectricBlue else Panel,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).clickable(role = Role.RadioButton) { chartMode = mode }
-                                .semantics { this.selected = selected; this.role = Role.RadioButton }
-                        ) {
-                            Text(mode, color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center)
-                        }
-                    }
-                }
-
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(if (chartMode == "AURISM") "AURISM custom chart" else "TradingView chart",
+                        Text("AURISM chart",
                             color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            if (chartMode == "AURISM")
-                                "Native AURISM candlestick chart · verified OHLC data only."
-                            else
-                                "TradingView-style chart view planned, subject to permitted embed or library access.",
+                            "Native AURISM candlestick chart · verified OHLC data only.",
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
                         )
-                        if (chartMode == "AURISM") {
                             if (replay == null) {
                                 Button(
                                     onClick = {
@@ -440,16 +420,7 @@ fun AURISMDashboard(
                                 fontSize = 11.sp,
                                 textAlign = TextAlign.Center
                             )
-                        } else {
-                            Surface(color = Navy, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.fillMaxWidth().padding(vertical = 30.dp, horizontal = 12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("TradingView chart unavailable", color = White, fontWeight = FontWeight.SemiBold)
-                                    Text("TradingView integration still requires an approved library or embed and a permitted data feed.",
-                                        color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, lineHeight = 16.sp)
-                                }
-                            }
-                        }
+
                     }
                 }
 
