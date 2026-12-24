@@ -83,6 +83,26 @@ class StreamingCandleHistoryTest {
     }
 
     @Test
+    fun reconnectDoesNotDoubleCountAmbiguousProviderVolume() {
+        val history = StreamingCandleHistory()
+        history.accept(
+            state(
+                emptyList(),
+                candle(60_000, false).copy(volume = 12.0)
+            )
+        )
+
+        val resumed = history.accept(
+            state(
+                emptyList(),
+                candle(60_000, false).copy(volume = 5.0)
+            )
+        )
+
+        assertEquals(null, resumed.formingCandle?.volume)
+    }
+
+    @Test
     fun rejectsFormingCandleThatDuplicatesLatestClosedCandle() {
         val history = StreamingCandleHistory()
         history.accept(state(listOf(candle(0, true)), forming = null))
