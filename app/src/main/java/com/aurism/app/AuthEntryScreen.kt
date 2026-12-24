@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,13 +50,35 @@ private val AuthWhite = Color(0xFFF4F8FF)
 
 @Composable
 fun AURISMRoot() {
-    var workspaceMode by remember { mutableStateOf(false) }
-    if (workspaceMode) {
-        AURISMDashboard(onExitDemo = { workspaceMode = false })
+    val context = LocalContext.current
+    val authRepository = remember(context) { FirebaseAuthRepository.createIfConfigured(context) }
+    var authenticatedUser by remember(authRepository) { mutableStateOf(authRepository?.currentUser()) }
+    var demoMode by remember { mutableStateOf(false) }
+
+    DisposableEffect(authRepository) {
+        if (authRepository == null) {
+            onDispose { }
+        } else {
+            val listener = authRepository.addAuthStateListener { authenticatedUser = it }
+            onDispose { authRepository.removeAuthStateListener(listener) }
+        }
+    }
+
+    if (demoMode || authenticatedUser != null) {
+        val scope = rememberCoroutineScope()
+        AURISMDashboard(
+            onExitDemo = {
+                if (authenticatedUser != null && authRepository != null) {
+                    scope.launch { authRepository.signOut() }
+                } else {
+                    demoMode = false
+                }
+            }
+        )
     } else {
         AuthEntryScreen(
-            onContinueDemo = { workspaceMode = true },
-            onAuthenticated = { workspaceMode = true }
+            onContinueDemo = { demoMode = true },
+            onAuthenticated = { authenticatedUser = authRepository?.currentUser() }
         )
     }
 }
