@@ -151,7 +151,10 @@ fun AurismCandleChart(
                         dragRemainder = 0f
                     }
                     val visibleCount = ChartViewport.visibleCandleCount(maxVisibleCandles, zoomFactor)
-                    val slotWidth = ((size.width - 66.dp.toPx()) / visibleCount).coerceAtLeast(1f)
+                    val slotWidth = ChartViewport.slotWidthForPlot(
+                        plotWidth = size.width - 66.dp.toPx(),
+                        visibleCount = visibleCount
+                    ) ?: return@detectTransformGestures
                     dragRemainder = ChartViewport.boundedDragRemainder(
                         currentRemainder = dragRemainder,
                         deltaPx = pan.x,
