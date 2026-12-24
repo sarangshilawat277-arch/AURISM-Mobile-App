@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.sp
 import com.aurism.app.data.Candle
+import com.aurism.app.data.CandleInspection
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -311,25 +312,23 @@ fun AurismCandleChart(
                 val selectedCandle = visibleCandles.getOrNull(selectedLocalIndex)
                 Column {
                     if (selectedCandle != null) {
-                        val bullish = selectedCandle.close >= selectedCandle.open
-                        val direction = if (bullish) "BULLISH" else "BEARISH"
-                        val directionColor = if (bullish) BullishCandle else BearishCandle
+                        val inspection = CandleInspection.from(selectedCandle)
+                        val direction = inspection.direction.name
+                        val directionColor = if (inspection.direction == CandleInspection.Direction.BULLISH) BullishCandle else BearishCandle
                         Text(
-                            "SELECTED · $direction · ${if (selectedCandle.isClosed) "CLOSED" else "FORMING"}",
+                            "SELECTED · $direction · ${if (inspection.isClosed) "CLOSED" else "FORMING"}",
                             color = directionColor,
                             fontSize = 8.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text("O ${formatPrice(selectedCandle.open)}  H ${formatPrice(selectedCandle.high)}", color = BullishCandle, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
                         Text("L ${formatPrice(selectedCandle.low)}  C ${formatPrice(selectedCandle.close)}", color = BearishCandle, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
-                        val candleRange = selectedCandle.high - selectedCandle.low
-                        val candleBody = kotlin.math.abs(selectedCandle.close - selectedCandle.open)
                         Text(
-                            "RANGE ${formatPrice(candleRange)} · BODY ${formatPrice(candleBody)}",
+                            "RANGE ${formatPrice(inspection.range)} · BODY ${formatPrice(inspection.body)}",
                             color = ChartText,
                             fontSize = 8.sp
                         )
-                        selectedCandle.volume?.let { volume ->
+                        inspection.volume?.let { volume ->
                             Text("VOLUME ${String.format(Locale.US, "%.2f", volume)}", color = ChartText, fontSize = 8.sp)
                         }
                         Text(formatTime(selectedCandle.timestampMillis), color = ChartText, fontSize = 8.sp)
