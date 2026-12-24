@@ -516,6 +516,8 @@ fun AurismCandleChart(
                 modifier = Modifier.size(28.dp)
                     .clickable(role = Role.Button) {
                         zoomFactor = ChartViewport.normalizeZoomFactor(zoomFactor / 1.25f)
+                        // The slot width changed; discard any pixel remainder from the old scale.
+                        dragRemainder = 0f
                         val visibleCount = ChartViewport.visibleCandleCount(maxVisibleCandles, zoomFactor)
                         panOffset = ChartViewport.clampPanOffset(panOffset, candles.size, visibleCount)
                     }
@@ -531,6 +533,8 @@ fun AurismCandleChart(
                 modifier = Modifier.size(28.dp)
                     .clickable(role = Role.Button) {
                         zoomFactor = ChartViewport.normalizeZoomFactor(zoomFactor * 1.25f)
+                        // The slot width changed; discard any pixel remainder from the old scale.
+                        dragRemainder = 0f
                         val visibleCount = ChartViewport.visibleCandleCount(maxVisibleCandles, zoomFactor)
                         panOffset = ChartViewport.clampPanOffset(panOffset, candles.size, visibleCount)
                     }
