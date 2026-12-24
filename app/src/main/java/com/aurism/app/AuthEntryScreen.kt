@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -54,6 +55,7 @@ fun AURISMRoot() {
     val authRepository = remember(context) { FirebaseAuthRepository.createIfConfigured(context) }
     var authenticatedUser by remember(authRepository) { mutableStateOf(authRepository?.currentUser()) }
     var demoMode by remember { mutableStateOf(false) }
+    var authStatusMessage by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(authRepository) {
         if (authRepository == null) {
@@ -68,11 +70,22 @@ fun AURISMRoot() {
     if (demoMode || authenticatedUser != null) {
         AURISMDashboard(
             isAuthenticated = authenticatedUser != null,
+            authStatusMessage = authStatusMessage,
             onExitDemo = {
                 if (authenticatedUser != null && authRepository != null) {
-                    scope.launch { authRepository.signOut() }
+                    scope.launch {
+                        try {
+                            authRepository.signOut()
+                            authStatusMessage = null
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            authStatusMessage = "Sign-out is unavailable right now. Please try again."
+                        }
+                    }
                 } else {
                     demoMode = false
+                    authStatusMessage = null
                 }
             }
         )
