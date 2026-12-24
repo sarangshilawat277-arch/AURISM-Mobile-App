@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -310,7 +312,10 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                                                 },
                                                 valueRange = 0f..(replay!!.totalCandles - 1).toFloat(),
                                                 steps = replay!!.totalCandles - 2,
-                                                modifier = Modifier.fillMaxWidth()
+                                                modifier = Modifier.fillMaxWidth().semantics {
+                                                    contentDescription = "Historical replay timeline"
+                                                    stateDescription = "Candle ${replay!!.currentIndex + 1} of ${replay!!.totalCandles}"
+                                                }
                                             )
                                         } else {
                                             Text(
