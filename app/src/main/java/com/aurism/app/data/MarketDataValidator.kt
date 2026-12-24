@@ -50,6 +50,13 @@ object MarketDataValidator {
         require(maxAgeMillis > 0L) { "Maximum quote age must be positive" }
         require(allowedFutureSkewMillis >= 0L) { "Future clock skew cannot be negative" }
 
+        // Reject invalid timestamps before arithmetic. In particular, subtracting
+        // Long.MIN_VALUE from a positive clock value can overflow and look fresh.
+        if (quote.timestampMillis <= 0L) {
+            add("Quote timestamp is invalid")
+            return@buildList
+        }
+
         // Compare differences instead of adding tolerances to the clock value;
         // addition can overflow near the Long timestamp boundary.
         if (quote.timestampMillis > nowMillis &&

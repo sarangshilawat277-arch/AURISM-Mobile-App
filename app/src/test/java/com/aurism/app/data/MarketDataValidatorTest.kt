@@ -126,6 +126,26 @@ class MarketDataValidatorTest {
     }
 
     @Test
+    fun rejectsZeroTimestampDuringFreshnessValidation() {
+        val quote = MarketQuote("XAUUSD", null, null, 2049.2, 0L, "test-provider")
+
+        assertTrue(
+            MarketDataValidator.validateQuoteFreshness(quote, nowMillis = 100_000L)
+                .contains("Quote timestamp is invalid")
+        )
+    }
+
+    @Test
+    fun rejectsMinimumLongTimestampWithoutOverflow() {
+        val quote = MarketQuote("XAUUSD", null, null, 2049.2, Long.MIN_VALUE, "test-provider")
+
+        assertTrue(
+            MarketDataValidator.validateQuoteFreshness(quote, nowMillis = 100_000L)
+                .contains("Quote timestamp is invalid")
+        )
+    }
+
+    @Test
     fun acceptsValidQuote() {
         val quote = MarketQuote(
             symbol = "XAUUSD",
