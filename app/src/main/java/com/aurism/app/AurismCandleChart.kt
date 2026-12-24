@@ -446,7 +446,7 @@ fun AurismCandleChart(
                     }
                 }
                 Surface(
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(48.dp)
                         .clickable(enabled = nextTimestamp != null, role = Role.Button) {
                             selectedCandleTimestampMillis = nextTimestamp
                         }
@@ -459,7 +459,7 @@ fun AurismCandleChart(
                     }
                 }
                 Surface(
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(48.dp)
                         .clickable(role = Role.Button) {
                             selectedCandleTimestampMillis = null
                         }
@@ -473,7 +473,7 @@ fun AurismCandleChart(
                 }
             }
             Surface(
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(48.dp)
                     .clickable(enabled = panOffset < maxPanOffset, role = Role.Button) {
                         panOffset = ChartViewport.panBy(panOffset, panStep, candles.size, effectiveVisibleCandles)
                         dragRemainder = 0f
@@ -487,7 +487,7 @@ fun AurismCandleChart(
                 }
             }
             Surface(
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(48.dp)
                     .clickable(enabled = panOffset > 0, role = Role.Button) {
                         panOffset = ChartViewport.panBy(panOffset, -panStep, candles.size, effectiveVisibleCandles)
                         dragRemainder = 0f
@@ -501,7 +501,7 @@ fun AurismCandleChart(
                 }
             }
             Surface(
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(48.dp)
                     .clickable(enabled = panOffset > 0, role = Role.Button) {
                         panOffset = 0
                         dragRemainder = 0f
@@ -515,7 +515,7 @@ fun AurismCandleChart(
                 }
             }
             Surface(
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(48.dp)
                     .clickable(role = Role.Button) {
                         zoomFactor = ChartViewport.normalizeZoomFactor(zoomFactor / 1.25f)
                         // The slot width changed; discard any pixel remainder from the old scale.
@@ -532,7 +532,7 @@ fun AurismCandleChart(
                 }
             }
             Surface(
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(48.dp)
                     .clickable(role = Role.Button) {
                         zoomFactor = ChartViewport.normalizeZoomFactor(zoomFactor * 1.25f)
                         // The slot width changed; discard any pixel remainder from the old scale.
