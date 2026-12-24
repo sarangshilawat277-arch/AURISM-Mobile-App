@@ -54,7 +54,8 @@ class MainActivity : ComponentActivity() {
 fun AURISMDashboard(
     onExitDemo: () -> Unit = {},
     isAuthenticated: Boolean = false,
-    authStatusMessage: String? = null
+    authStatusMessage: String? = null,
+    isSigningOut: Boolean = false
 ) {
     var selectedTimeframe by remember { mutableStateOf("15m") }
     var chartMode by remember { mutableStateOf("AURISM") }
@@ -191,8 +192,20 @@ fun AURISMDashboard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        TextButton(onClick = onExitDemo, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                            Text(if (isAuthenticated) "Sign out" else "Exit demo", color = Muted, fontSize = 11.sp)
+                        TextButton(
+                            onClick = onExitDemo,
+                            enabled = !isSigningOut,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                when {
+                                    isSigningOut -> "Signing out…"
+                                    isAuthenticated -> "Sign out"
+                                    else -> "Exit demo"
+                                },
+                                color = Muted,
+                                fontSize = 11.sp
+                            )
                         }
                         Surface(
                             color = Panel,
