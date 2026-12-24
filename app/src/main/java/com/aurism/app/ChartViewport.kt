@@ -34,6 +34,19 @@ internal object ChartViewport {
     fun clampPanOffset(offset: Int, candleCount: Int, visibleCount: Int): Int =
         offset.coerceIn(0, maxPanOffset(candleCount, visibleCount))
 
+    /** Maps a horizontal chart tap to its absolute visible candle index. */
+    fun candleIndexAtX(x: Float, plotLeft: Float, plotRight: Float, visibleStartIndex: Int, visibleCount: Int, candleCount: Int): Int? {
+        require(visibleStartIndex >= 0) { "Visible start index cannot be negative" }
+        require(visibleCount >= 0) { "Visible candle count cannot be negative" }
+        require(candleCount >= 0) { "Candle count cannot be negative" }
+        if (!x.isFinite() || !plotLeft.isFinite() || !plotRight.isFinite() || plotRight <= plotLeft) return null
+        if (visibleCount == 0 || x < plotLeft || x > plotRight) return null
+        val endExclusive = (visibleStartIndex.toLong() + visibleCount).coerceAtMost(candleCount.toLong()).toInt()
+        if (visibleStartIndex >= endExclusive) return null
+        val slotWidth = (plotRight - plotLeft) / visibleCount
+        val localIndex = ((x - plotLeft) / slotWidth).toInt().coerceIn(0, visibleCount - 1)
+        return (visibleStartIndex + localIndex).takeIf { it < endExclusive }
+    }
     /** Moves through available history without integer overflow. Positive deltas show older candles. */
     fun panBy(offset: Int, delta: Int, candleCount: Int, visibleCount: Int): Int {
         val maximum = maxPanOffset(candleCount, visibleCount)
