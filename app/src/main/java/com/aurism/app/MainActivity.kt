@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import com.aurism.app.data.Candle
 import com.aurism.app.data.HistoricalCandleReplay
 import com.aurism.app.data.FeedConnectionStatus
+import com.aurism.app.data.FourHourAggregatingMarketDataRepository
 import com.aurism.app.data.MarketWorkspaceLoader
 import com.aurism.app.data.MultiTimeframeWorkspaceLoader
 import com.aurism.app.data.MultiTimeframeWorkspaceState
@@ -86,7 +87,9 @@ fun AURISMDashboard(
     val scope = rememberCoroutineScope()
     val workspaceLoader = remember {
         MarketWorkspaceLoader(
-            repository = RetryingMarketDataRepository(UnavailableMarketDataRepository()),
+            repository = RetryingMarketDataRepository(
+                FourHourAggregatingMarketDataRepository(UnavailableMarketDataRepository())
+            ),
             analysisEngine = BasicIctAnalysisEngine(nowMillis = { System.currentTimeMillis() })
         )
     }
