@@ -139,6 +139,7 @@ class ChartViewportTest {
         assertEquals(null, ChartViewport.candleIndexAtX(101f, 0f, 100f, 0, 5, 5))
         assertEquals(null, ChartViewport.candleIndexAtX(50f, 0f, 100f, 0, 0, 0))
         assertEquals(null, ChartViewport.candleIndexAtX(Float.NaN, 0f, 100f, 0, 5, 5))
+        assertEquals(null, ChartViewport.candleIndexAtX(0f, -Float.MAX_VALUE, Float.MAX_VALUE, 0, 5, 5))
     }
 
     @Test
