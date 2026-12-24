@@ -54,6 +54,46 @@ class XausMarketDataRepositoryTest {
     }
 
     @Test
+    fun rejectsOutOfOrderProviderPointsInsteadOfReorderingThem() {
+        val now = Instant.parse("2026-12-24T12:00:00Z").toEpochMilli()
+        val earlier = Instant.parse("2026-12-24T11:30:00Z").epochSecond
+        val later = Instant.parse("2026-12-24T11:45:00Z").epochSecond
+        fun point(timestamp: Long) = JSONObject()
+            .put("t", timestamp).put("o", 4300.0).put("h", 4305.0)
+            .put("l", 4298.0).put("c", 4303.0)
+
+        val payload = JSONObject()
+            .put("updated_at", "2026-12-24T12:00:00Z")
+            .put("data_state", JSONObject().put("status", "fresh"))
+            .put("points", JSONArray().put(point(later)).put(point(earlier)))
+
+        val result = XausMarketDataRepository().parseChart(
+            payload, CandleRequest("XAUUSD", "15m", 50), now
+        )
+
+        assertTrue(result is MarketDataResult.Failure)
+    }
+
+    @Test
+    fun rejectsMalformedProviderPointInsteadOfSilentlyDroppingIt() {
+        val now = Instant.parse("2026-12-24T12:00:00Z").toEpochMilli()
+        val timestamp = Instant.parse("2026-12-24T11:45:00Z").epochSecond
+        val validPoint = JSONObject()
+            .put("t", timestamp).put("o", 4300.0).put("h", 4305.0)
+            .put("l", 4298.0).put("c", 4303.0)
+        val payload = JSONObject()
+            .put("updated_at", "2026-12-24T12:00:00Z")
+            .put("data_state", JSONObject().put("status", "fresh"))
+            .put("points", JSONArray().put(validPoint).put("malformed"))
+
+        val result = XausMarketDataRepository().parseChart(
+            payload, CandleRequest("XAUUSD", "15m", 50), now
+        )
+
+        assertTrue(result is MarketDataResult.Failure)
+    }
+
+    @Test
     fun doesNotTreatUnconfirmedXausH1DataAsAConfirmedFourHourFeed() = runBlocking {
         val result = XausMarketDataRepository().getCandles(
             CandleRequest(symbol = "XAUUSD", timeframe = "4H", limit = 100)
