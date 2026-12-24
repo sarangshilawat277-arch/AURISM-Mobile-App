@@ -96,4 +96,28 @@ class MarketQuoteStreamMonitorTest {
         object : MarketDataStreamRepository {
             override fun observeQuotes(symbol: String) = events.asFlow()
         }
+    
+    @Test
+    fun silentProviderStreamBecomesErrorAfterIdleTimeout() = runBlocking {
+        val silentRepository = object : MarketDataStreamRepository {
+            override fun observeQuotes(symbol: String) = kotlinx.coroutines.flow.flow<MarketDataResult<MarketQuote>> {
+                kotlinx.coroutines.awaitCancellation()
+            }
+        }
+        val states = MarketQuoteStreamMonitor(
+            nowMillis = { now },
+            idleTimeoutMillis = 25L
+        ).observe(silentRepository, "XAUUSD").toList()
+
+        assertEquals(1, states.size)
+        assertEquals(MarketQuoteStreamStatus.ERROR, states.single().status)
+        assertEquals("Quote stream inactive for 0s", states.single().message)
+        assertNull(states.single().quote)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsNonPositiveIdleTimeout() {
+        MarketQuoteStreamMonitor(idleTimeoutMillis = 0L)
+    }
+
 }

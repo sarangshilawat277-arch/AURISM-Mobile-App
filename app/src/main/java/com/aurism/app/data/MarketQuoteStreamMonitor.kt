@@ -1,10 +1,14 @@
 package com.aurism.app.data
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowPreview
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.timeout
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Connection state derived only from events emitted by a configured provider. */
 enum class MarketQuoteStreamStatus {
@@ -28,13 +32,15 @@ data class MarketQuoteStreamState(
 class MarketQuoteStreamMonitor(
     private val nowMillis: () -> Long = System::currentTimeMillis,
     private val maxAgeMillis: Long = 60_000L,
-    private val allowedFutureSkewMillis: Long = 5_000L
+    private val allowedFutureSkewMillis: Long = 5_000L,
+    private val idleTimeoutMillis: Long = 90_000L
 ) {
     init {
         require(maxAgeMillis > 0L) { "Maximum quote age must be positive" }
         require(allowedFutureSkewMillis >= 0L) { "Future clock skew cannot be negative" }
     }
 
+    @OptIn(FlowPreview::class)
     fun observe(
         repository: MarketDataStreamRepository,
         symbol: String
@@ -42,6 +48,7 @@ class MarketQuoteStreamMonitor(
         require(symbol.isNotBlank()) { "Symbol is required" }
 
         return repository.observeQuotes(symbol)
+            .timeout(idleTimeoutMillis.milliseconds)
             .map { result ->
                 when (result) {
                     is MarketDataResult.Success -> {
@@ -98,8 +105,16 @@ class MarketQuoteStreamMonitor(
                 }
             }
             .catch { error ->
-                if (error is CancellationException) throw error
-                emit(
+                if (error is TimeoutCancellationException) {
+                    emit(
+                        MarketQuoteStreamState(
+                            MarketQuoteStreamStatus.ERROR,
+                            message = "Quote stream inactive for ${idleTimeoutMillis / 1_000L}s"
+                        )
+                    )
+                } else if (error is CancellationException) {
+                    throw error
+                } else emit(
                     MarketQuoteStreamState(
                         MarketQuoteStreamStatus.ERROR,
                         message = error.message ?: "Quote stream stopped unexpectedly"
