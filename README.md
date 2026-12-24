@@ -20,7 +20,7 @@ The repository contains a native Android application foundation and a Jetpack Co
 - Bounded retry wrapper retries transient provider failures with exponential backoff and preserves cancellation
 - Explicit unavailable-provider adapter; no fabricated prices or candles are displayed
 - ICT analysis contracts and first-pass BOS, CHoCH/MSS and candidate-liquidity analysis
-- BOS evidence requires both a confirmed candle close beyond structure and displacement
+- BOS evidence requires a confirmed close beyond structure plus displacement; opposing breaks against an established prior swing sequence are classified separately as CHoCH/MSS
 - Readiness gates for minimum history, malformed candles, future timestamps, stale data and closed-candle status
 - Approximate Tokyo, London and New York FX/metal session clock, including daylight-saving-aware timezone handling and next-session display
 - Unit tests for market-data validation, workspace loading, multi-timeframe state, session-clock behavior and ICT analysis rules
@@ -54,7 +54,7 @@ The GitHub Actions workflow runs `:app:testDebugUnitTest` and then `:app:assembl
 - `AurismCandleChart.kt` is the native Compose OHLC renderer. It does not generate sample data.
 - `IctAnalysisPanel.kt` presents analysis results or an explicit waiting state.
 
-The initial BOS evidence rule requires a candle close beyond the reference structure level and a displacement confirmation. CHoCH/MSS classification and liquidity references are first-pass heuristics; they are not guaranteed interpretations of market structure. Equal-high/low and prior-high/low references are candidate chart levels, not evidence of actual resting orders.
+The BOS evidence rule requires a candle close beyond the reference structure level and a displacement confirmation. Breaks against an established opposing swing sequence are separately classified as CHoCH (without displacement) or MSS (with displacement). CHoCH/MSS classification and liquidity references are first-pass heuristics; they are not guaranteed interpretations of market structure. Equal-high/low and prior-high/low references are candidate chart levels, not evidence of actual resting orders.
 
 The session clock shows approximate commonly referenced FX/metal session windows, not official exchange hours or trading signals. Local display time and daylight-saving changes are handled through timezone identifiers.
 
