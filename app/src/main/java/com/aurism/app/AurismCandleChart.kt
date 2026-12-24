@@ -94,6 +94,14 @@ fun AurismCandleChart(
     }
     val startIndex = (candles.size - effectiveVisibleCandles - panOffset).coerceAtLeast(0)
     val visibleCandles = candles.drop(startIndex).take(effectiveVisibleCandles)
+    // Clear inspection state only when the selected candle leaves retained history.
+    // Panning away keeps the timestamp so the selection returns if the user scrolls back.
+    LaunchedEffect(selectedCandleTimestampMillis, candles) {
+        val selectedTimestamp = selectedCandleTimestampMillis
+        if (selectedTimestamp != null && candles.none { it.timestampMillis == selectedTimestamp }) {
+            selectedCandleTimestampMillis = null
+        }
+    }
     val minPrice = visibleCandles.minOfOrNull { it.low }
     val maxPrice = visibleCandles.maxOfOrNull { it.high }
     val latestClose = visibleCandles.lastOrNull()?.close
