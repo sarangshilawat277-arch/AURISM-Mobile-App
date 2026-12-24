@@ -329,8 +329,8 @@ fun AurismCandleChart(
                             fontSize = 8.sp,
                             fontWeight = FontWeight.Bold
                         )
-                        Text("O ${formatPrice(selectedCandle.open)}  H ${formatPrice(selectedCandle.high)}", color = BullishCandle, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
-                        Text("L ${formatPrice(selectedCandle.low)}  C ${formatPrice(selectedCandle.close)}", color = BearishCandle, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                        Text("O ${formatPrice(selectedCandle.open)}  H ${formatPrice(selectedCandle.high)}", color = ChartText, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                        Text("L ${formatPrice(selectedCandle.low)}  C ${formatPrice(selectedCandle.close)}", color = ChartText, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
                         Text(
                             "RANGE ${formatPrice(inspection.range)} · BODY ${formatPrice(inspection.body)}",
                             color = ChartText,
