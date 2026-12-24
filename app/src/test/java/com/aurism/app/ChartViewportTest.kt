@@ -46,6 +46,18 @@ class ChartViewportTest {
     }
 
     @Test
+    fun slotWidthForPlotRejectsInvalidGeometryAndCalculatesValidSlots() {
+        assertEquals(20f, ChartViewport.slotWidthForPlot(100f, 5)!!, 0.001f)
+        assertEquals(null, ChartViewport.slotWidthForPlot(0f, 5))
+        assertEquals(null, ChartViewport.slotWidthForPlot(-1f, 5))
+        assertEquals(null, ChartViewport.slotWidthForPlot(Float.NaN, 5))
+        assertEquals(null, ChartViewport.slotWidthForPlot(Float.POSITIVE_INFINITY, 5))
+        assertEquals(null, ChartViewport.slotWidthForPlot(Float.MAX_VALUE, 1))
+        assertEquals(null, ChartViewport.slotWidthForPlot(100f, 0))
+        assertEquals(null, ChartViewport.slotWidthForPlot(100f, -1))
+    }
+
+    @Test
     fun maxPanOffsetMatchesScrollableHistory() {
         assertEquals(40, ChartViewport.maxPanOffset(candleCount = 100, visibleCount = 60))
         assertEquals(0, ChartViewport.maxPanOffset(candleCount = 40, visibleCount = 60))
