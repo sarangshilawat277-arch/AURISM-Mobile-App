@@ -13,6 +13,8 @@ The repository contains a native Android application foundation and a Jetpack Co
 - Timeframe selector: 1m, 5m, 15m, 1H, 4H, 1D
 - Two chart modes in the UI: native AURISM chart and a clearly marked TradingView integration placeholder
 - Native OHLC candlestick renderer with visible candle count, price scale, time labels, horizontal navigation and pinch zoom
+- Historical candle replay with bounded previous/next navigation and ICT recalculation using only closed candles visible at the replay cursor
+- Replay input validation rejects malformed OHLC, non-finite prices, invalid timestamps and negative/non-finite volume
 - ICT chart overlays are gated to a READY analysis snapshot matching the currently selected chart timeframe
 - Multi-timeframe workspace coordinator retains independent state per timeframe and refreshes one selected timeframe without mixing candle sets
 - Provider-neutral market quote and candle contracts with payload and freshness validation
@@ -52,6 +54,7 @@ The GitHub Actions workflow runs `:app:testDebugUnitTest` and then `:app:assembl
 - `BasicIctAnalysisEngine.kt` contains initial rule-based structure and liquidity heuristics.
 - `IctAnalysisPreconditions.kt` and `TimeframeFreshnessPolicy.kt` gate analysis when history is insufficient, malformed, stale, future-dated or still forming.
 - `AurismCandleChart.kt` is the native Compose OHLC renderer. It does not generate sample data.
+- `data/HistoricalCandleReplay.kt` provides deterministic, closed-candle-only replay and cursor-scoped ICT analysis; see [`docs/HISTORICAL_REPLAY.md`](docs/HISTORICAL_REPLAY.md).
 - `IctAnalysisPanel.kt` presents analysis results or an explicit waiting state.
 
 The BOS evidence rule requires a candle close beyond the reference structure level and a displacement confirmation. Breaks against an established opposing swing sequence are separately classified as CHoCH (without displacement) or MSS (with displacement). CHoCH/MSS classification and liquidity references are first-pass heuristics; they are not guaranteed interpretations of market structure. Equal-high/low and prior-high/low references are candidate chart levels, not evidence of actual resting orders.
