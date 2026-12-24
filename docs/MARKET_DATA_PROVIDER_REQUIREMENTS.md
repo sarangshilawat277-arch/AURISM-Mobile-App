@@ -95,3 +95,33 @@ This is a promising candidate, not yet a connected or approved AURISM feed. Befo
 5. Keep the chart label explicit: "Indicative XAU/USD reference data · XAUS", not broker-specific XAUUSD pricing or an execution quote.
 
 Until these checks are implemented and tested, the existing unavailable provider remains the active adapter. No sample values are to be substituted.
+
+
+## XAUS adapter implementation status (2026-12-24)
+
+The Android app now includes `XausMarketDataRepository` for the public
+`GET https://xaus.com/api/v1/spot?compact=1` endpoint.
+
+- The adapter accepts only XAUUSD and uses `spot_usd_oz` with the provider's
+  `price_as_of` / `data_state.as_of` timestamp.
+- It accepts only `data_state.status=fresh`, validates the response generation
+  time, and lets the workspace freshness validator reject old/future quotes.
+- The dashboard refreshes the reference quote about once per minute and shows
+  the price per troy ounce, local quote time, and a clickable XAUS source link.
+- HTTP errors, rate limiting, malformed payloads, stale/unavailable provider
+  states, and timeouts do not produce replacement prices.
+- XAUS prices are indicative mid-market references, not broker bid/ask quotes
+  or executable prices.
+
+**Important limitation:** the XAUS chart endpoint documents OHLC fields and
+Unix-second timestamps but does not clearly specify whether each timestamp is
+the candle open or close, nor does it provide a confirmed-close flag in the
+published payload description. Therefore the current adapter intentionally
+does not map those records into AURISM candles. The native chart and ICT
+analysis remain unavailable until XAUS confirms timestamp boundaries and
+candle finality (or a separately permitted candle source is selected). The
+4H aggregator is ready for correctly timestamped, provider-confirmed closed
+1H candles, but it is not fed unverified chart data.
+
+This is a real connected reference-price endpoint, not a complete live
+candlestick feed. Do not describe the chart or ICT candle analysis as live yet.
