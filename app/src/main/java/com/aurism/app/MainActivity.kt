@@ -24,9 +24,11 @@ import com.aurism.app.data.MultiTimeframeWorkspaceLoader
 import com.aurism.app.data.MultiTimeframeWorkspaceState
 import com.aurism.app.data.RetryingMarketDataRepository
 import com.aurism.app.data.UnavailableMarketDataRepository
+import com.aurism.app.data.XausMarketDataRepository
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.Role
@@ -65,6 +67,8 @@ fun AURISMDashboard(
     var chartResetViewKey by remember { mutableIntStateOf(0) }
     var refreshMessage by remember { mutableStateOf("Data provider not connected") }
     var quoteHealth by remember { mutableStateOf(FeedConnectionStatus.UNAVAILABLE) }
+    var latestQuote by remember { mutableStateOf<com.aurism.app.data.MarketQuote?>(null) }
+    val uriHandler = LocalUriHandler.current
     var chartHealth by remember { mutableStateOf(FeedConnectionStatus.UNAVAILABLE) }
     var candles by remember { mutableStateOf<List<Candle>>(emptyList()) }
     var analysisSnapshot by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
@@ -88,7 +92,7 @@ fun AURISMDashboard(
     val workspaceLoader = remember {
         MarketWorkspaceLoader(
             repository = RetryingMarketDataRepository(
-                FourHourAggregatingMarketDataRepository(UnavailableMarketDataRepository())
+                FourHourAggregatingMarketDataRepository(XausMarketDataRepository())
             ),
             analysisEngine = BasicIctAnalysisEngine(nowMillis = { System.currentTimeMillis() })
         )
@@ -139,6 +143,7 @@ fun AURISMDashboard(
                         multiTimeframeState = multiTimeframeState.withWorkspace(timeframe, state)
                         candles = state.candles
                         analysisSnapshot = state.analysis
+                        latestQuote = state.quote
                         quoteHealth = state.quoteConnectionStatus
                         chartHealth = state.chartConnectionStatus
                         refreshMessage = "${state.quoteStatus} · ${state.chartStatus} · ${state.analysisStatus}"
@@ -177,6 +182,12 @@ fun AURISMDashboard(
     // Load the selected workspace once when the dashboard first opens.
     LaunchedEffect(Unit) {
         refreshWorkspace(selectedTimeframe)
+    }
+    LaunchedEffect(selectedTimeframe) {
+        while (true) {
+            delay(60_000L)
+            refreshWorkspace(selectedTimeframe)
+        }
     }
 
     Surface(Modifier.fillMaxSize(), color = Navy) {
@@ -280,12 +291,28 @@ fun AURISMDashboard(
                             else -> "Market feed not connected"
                         }
                         Text(feedHeadline, color = White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        latestQuote?.let { quote ->
+                            val formattedPrice = java.text.NumberFormat.getCurrencyInstance(java.util.Locale.US)
+                                .format(quote.last ?: 0.0)
+                            val quoteTime = java.time.Instant.ofEpochMilli(quote.timestampMillis)
+                                .atZone(java.time.ZoneId.systemDefault())
+                                .format(java.time.format.DateTimeFormatter.ofPattern("dd MMM · HH:mm:ss"))
+                            Text(formattedPrice + " / troy oz", color = White, fontSize = 25.sp,
+                                fontWeight = FontWeight.Bold)
+                            Text("Indicative XAU/USD reference · $quoteTime", color = Muted, fontSize = 11.sp)
+                        }
                         Text(
-                            if (quoteHealth == FeedConnectionStatus.CONNECTED || chartHealth == FeedConnectionStatus.CONNECTED)
-                                "Quote and chart feeds are monitored independently."
+                            if (quoteHealth == FeedConnectionStatus.CONNECTED)
+                                "Indicative mid-market reference price · not a broker quote. Chart candles remain disabled until their provider time boundaries and close status are verified."
                             else
-                                "Live prices will appear only after a permitted data source is configured.",
+                                "Waiting for a fresh XAUS reference update. Stale and unavailable values are not presented as live.",
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
+                        )
+                        Text(
+                            "Source: XAUS · xaus.com",
+                            color = ElectricBlue,
+                            fontSize = 11.sp,
+                            modifier = Modifier.clickable { uriHandler.openUri("https://xaus.com/api/") }
                         )
                         if (isRefreshing || quoteHealth == FeedConnectionStatus.ERROR || chartHealth == FeedConnectionStatus.ERROR) {
                             Text(
