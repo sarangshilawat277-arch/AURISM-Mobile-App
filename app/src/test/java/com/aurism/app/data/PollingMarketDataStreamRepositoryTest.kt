@@ -63,7 +63,7 @@ class PollingMarketDataStreamRepositoryTest {
     }
 
     @Test
-    fun suppressesRepeatedCachedSnapshotAndContinuesPolling() = runBlocking {
+    fun forwardsRepeatedCachedSnapshotAsHeartbeatAndContinuesPolling() = runBlocking {
         val calls = AtomicInteger()
         val first = quote(timestamp = 1_000L, price = 2_000.0)
         val next = quote(timestamp = 2_000L, price = 2_001.0)
@@ -77,11 +77,12 @@ class PollingMarketDataStreamRepositoryTest {
         val events = PollingMarketDataStreamRepository(
             quoteRepository = quoteRepository,
             pollIntervalMillis = 1L
-        ).observeQuotes("XAUUSD").take(2).toList()
+        ).observeQuotes("XAUUSD").take(3).toList()
 
         assertEquals(3, calls.get())
         assertEquals(first, (events[0] as MarketDataResult.Success).value)
-        assertEquals(next, (events[1] as MarketDataResult.Success).value)
+        assertEquals(first, (events[1] as MarketDataResult.Success).value)
+        assertEquals(next, (events[2] as MarketDataResult.Success).value)
     }
 
     @Test

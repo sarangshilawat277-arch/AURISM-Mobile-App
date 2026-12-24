@@ -6,13 +6,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 /**
- * Polls a permitted quote repository and exposes each new provider response
+ * Polls a permitted quote repository and exposes each provider response
  * as a stream event. This is a polling adapter, not a tick/WebSocket feed.
  *
- * Repeated cached snapshots with the same timestamp and values are suppressed.
- * Out-of-order or conflicting same-timestamp snapshots are surfaced as explicit
- * non-price states instead of being passed to the candle aggregator.
- * No quote or price is synthesized when a request fails.
+ * Identical cached snapshots are forwarded as reachability heartbeats; the
+ * candle pipeline recognises them without adding duplicate price updates.
+ * Out-of-order or conflicting same-timestamp snapshots become explicit
+ * non-price states. No quote or price is synthesized after a failure.
  */
 class PollingMarketDataStreamRepository(
     private val quoteRepository: MarketDataRepository,
@@ -41,26 +41,29 @@ class PollingMarketDataStreamRepository(
                 is MarketDataResult.Success -> {
                     val previous = lastQuote
                     when {
-                        previous == null -> {
+                        previous == null -> lastQuote = result.value
+                        result.value.timestampMillis > previous.timestampMillis ->
                             lastQuote = result.value
-                            emit(result)
-                        }
-                        result.value.timestampMillis > previous.timestampMillis -> {
-                            lastQuote = result.value
-                            emit(result)
-                        }
                         result.value.timestampMillis == previous.timestampMillis &&
-                            result.value == previous -> {
-                            // The provider may return the same edge-cached snapshot.
-                            // Keep polling, but don't feed a duplicate candle update.
-                        }
-                        result.value.timestampMillis == previous.timestampMillis ->
+                            result.value != previous -> {
                             emit(MarketDataResult.Failure(
                                 "Provider changed quote values without advancing its timestamp"
                             ))
-                        else -> emit(MarketDataResult.Unavailable(
-                            "Provider quote timestamp moved backwards; waiting for a newer snapshot"
-                        ))
+                        }
+                        result.value.timestampMillis < previous.timestampMillis -> {
+                            emit(MarketDataResult.Unavailable(
+                                "Provider quote timestamp moved backwards; waiting for a newer snapshot"
+                            ))
+                        }
+                    }
+                    if (
+                        previous == null ||
+                        result.value.timestampMillis >= previous.timestampMillis &&
+                        (result.value.timestampMillis > previous.timestampMillis ||
+                            result.value == previous)
+                    ) {
+                        // A repeated identical snapshot is a heartbeat, not a new candle update.
+                        emit(result)
                     }
                 }
                 is MarketDataResult.Unavailable -> emit(result)

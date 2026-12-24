@@ -20,6 +20,7 @@ class StreamingCandlePipeline(
         timeframe: String
     ): Flow<StreamingCandlePipelineState> {
         val aggregator = QuoteCandleAggregator(symbol, timeframe)
+        var lastAcceptedQuote: MarketQuote? = null
         return monitor.observe(repository, symbol).map { streamState ->
             val quote = streamState.quote
             if (streamState.status != MarketQuoteStreamStatus.CONNECTED || quote == null) {
@@ -29,20 +30,35 @@ class StreamingCandlePipeline(
                     message = streamState.message
                 )
             } else {
-                val update = aggregator.accept(quote)
-                if (!update.accepted) {
-                    StreamingCandlePipelineState(
-                        status = MarketQuoteStreamStatus.INVALID,
-                        currentCandle = update.currentCandle,
-                        message = update.rejectionReason ?: "Quote rejected by candle aggregator"
-                    )
-                } else {
+                val previous = lastAcceptedQuote
+                if (previous != null &&
+                    quote.timestampMillis == previous.timestampMillis &&
+                    quote == previous
+                ) {
+                    // The provider answered this poll, but its cached snapshot has not changed.
+                    // Keep feed health connected without sending the duplicate to the aggregator.
                     StreamingCandlePipelineState(
                         status = MarketQuoteStreamStatus.CONNECTED,
-                        completedCandles = update.completedCandles,
-                        currentCandle = update.currentCandle,
-                        message = "Validated quote · ${quote.source}"
+                        currentCandle = aggregator.currentCandle(),
+                        message = "Provider reachable · no newer snapshot · ${quote.source}"
                     )
+                } else {
+                    val update = aggregator.accept(quote)
+                    if (!update.accepted) {
+                        StreamingCandlePipelineState(
+                            status = MarketQuoteStreamStatus.INVALID,
+                            currentCandle = update.currentCandle,
+                            message = update.rejectionReason ?: "Quote rejected by candle aggregator"
+                        )
+                    } else {
+                        lastAcceptedQuote = quote
+                        StreamingCandlePipelineState(
+                            status = MarketQuoteStreamStatus.CONNECTED,
+                            completedCandles = update.completedCandles,
+                            currentCandle = update.currentCandle,
+                            message = "Validated quote · ${quote.source}"
+                        )
+                    }
                 }
             }
         }
