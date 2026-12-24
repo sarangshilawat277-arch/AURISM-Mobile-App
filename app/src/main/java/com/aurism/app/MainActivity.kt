@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
+fun AURISMDashboard(onExitDemo: () -> Unit = {}, isAuthenticated: Boolean = false) {
     var selectedTimeframe by remember { mutableStateOf("15m") }
     var chartMode by remember { mutableStateOf("AURISM") }
     var selectedCandleCount by remember { mutableIntStateOf(60) }
@@ -188,7 +188,7 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         TextButton(onClick = onExitDemo, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
-                            Text("Exit demo", color = Muted, fontSize = 11.sp)
+                            Text(if (isAuthenticated) "Sign out" else "Exit demo", color = Muted, fontSize = 11.sp)
                         }
                         Surface(
                             color = Panel,
