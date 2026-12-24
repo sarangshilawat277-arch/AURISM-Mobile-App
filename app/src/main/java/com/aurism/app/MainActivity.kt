@@ -58,11 +58,11 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
     var quoteHealth by remember { mutableStateOf(FeedConnectionStatus.UNAVAILABLE) }
     var chartHealth by remember { mutableStateOf(FeedConnectionStatus.UNAVAILABLE) }
     var candles by remember { mutableStateOf<List<Candle>>(emptyList()) }
+    var analysisSnapshot by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
     var replay by remember { mutableStateOf<HistoricalCandleReplay?>(null) }
     var replayAnalysis by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
     val chartCandles = replay?.visibleCandles ?: candles
     val chartAnalysis = if (replay != null) replayAnalysis else analysisSnapshot
-    var analysisSnapshot by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
     var refreshRequestId by remember { mutableStateOf(0) }
     var isRefreshing by remember { mutableStateOf(false) }
     var multiTimeframeState by remember { mutableStateOf(MultiTimeframeWorkspaceState("XAUUSD", emptyMap())) }
