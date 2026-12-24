@@ -189,4 +189,56 @@ class MarketSessionClockTest {
 
         assertFalse(snapshot.activeSessions.contains("London"))
     }
+
+    @Test
+    fun newYorkOpenTracksSpringDstTransition() {
+        val beforeDst = MarketSessionClock.snapshot(
+            Instant.parse("2026-03-06T13:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+        val afterDst = MarketSessionClock.snapshot(
+            Instant.parse("2026-03-09T12:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+
+        assertTrue(beforeDst.activeSessions.contains("New York"))
+        assertTrue(afterDst.activeSessions.contains("New York"))
+    }
+
+    @Test
+    fun londonOpenTracksItsDifferentSpringDstTransition() {
+        val beforeDst = MarketSessionClock.snapshot(
+            Instant.parse("2026-03-27T08:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+        val afterDst = MarketSessionClock.snapshot(
+            Instant.parse("2026-03-30T07:00:00Z"),
+            ZoneId.of("Asia/Kolkata")
+        )
+
+        assertTrue(beforeDst.activeSessions.contains("London"))
+        assertTrue(afterDst.activeSessions.contains("London"))
+    }
+
+    @Test
+    fun londonAndNewYorkOverlapShiftsAfterUsSpringDstBeforeUkSpringDst() {
+        val beforeUsDst = MarketSessionClock.snapshot(
+            Instant.parse("2026-03-06T13:30:00Z"),
+            ZoneId.of("UTC")
+        )
+        val betweenDstChanges = MarketSessionClock.snapshot(
+            Instant.parse("2026-03-20T13:30:00Z"),
+            ZoneId.of("UTC")
+        )
+        val afterUkDst = MarketSessionClock.snapshot(
+            Instant.parse("2026-03-30T12:30:00Z"),
+            ZoneId.of("UTC")
+        )
+
+        assertTrue(beforeUsDst.activeSessions.containsAll(listOf("London", "New York")))
+        assertFalse(betweenDstChanges.activeSessions.contains("New York"))
+        assertTrue(betweenDstChanges.activeSessions.contains("London"))
+        assertTrue(afterUkDst.activeSessions.containsAll(listOf("London", "New York")))
+    }
+
 }
