@@ -1,0 +1,59 @@
+package com.aurism.app.data
+
+/**
+ * Immutable, deterministic replay cursor over provider-confirmed closed candles.
+ *
+ * The replay window contains only candles at or before the cursor. A forming
+ * candle is deliberately excluded so historical ICT review cannot see future
+ * or incomplete information.
+ */
+class HistoricalCandleReplay private constructor(
+    private val history: List<Candle>,
+    val currentIndex: Int
+) {
+    val currentCandle: Candle
+        get() = history[currentIndex]
+
+    val visibleCandles: List<Candle>
+        get() = history.take(currentIndex + 1)
+
+    val isAtStart: Boolean
+        get() = currentIndex == 0
+
+    val isAtEnd: Boolean
+        get() = currentIndex == history.lastIndex
+
+    val totalCandles: Int
+        get() = history.size
+
+    fun stepForward(): HistoricalCandleReplay =
+        if (isAtEnd) this else HistoricalCandleReplay(history, currentIndex + 1)
+
+    fun stepBack(): HistoricalCandleReplay =
+        if (isAtStart) this else HistoricalCandleReplay(history, currentIndex - 1)
+
+    /**
+     * Moves to the latest candle whose close timestamp is <= [timestampMillis].
+     * Returns null when the requested time precedes the replay history.
+     */
+    fun seekTo(timestampMillis: Long): HistoricalCandleReplay? {
+        val targetIndex = history.indexOfLast { it.timestampMillis <= timestampMillis }
+        return if (targetIndex < 0) null else HistoricalCandleReplay(history, targetIndex)
+    }
+
+    companion object {
+        /**
+         * Creates a replay from chronologically ordered, closed candles only.
+         * Throws IllegalArgumentException for empty, forming, duplicate, or
+         * out-of-order input instead of silently changing the supplied series.
+         */
+        fun from(candles: List<Candle>): HistoricalCandleReplay {
+            require(candles.isNotEmpty()) { "Replay requires at least one candle" }
+            require(candles.all { it.isClosed }) { "Replay accepts closed candles only" }
+            require(candles.zipWithNext().all { (a, b) -> b.timestampMillis > a.timestampMillis }) {
+                "Replay candles must have strictly increasing timestamps"
+            }
+            return HistoricalCandleReplay(candles.toList(), 0)
+        }
+    }
+}
