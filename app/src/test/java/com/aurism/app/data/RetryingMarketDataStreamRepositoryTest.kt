@@ -63,6 +63,33 @@ class RetryingMarketDataStreamRepositoryTest {
     }
 
     @Test
+    fun propagatesCancellationWithoutRetrying() = runBlocking {
+        var attempts = 0
+        val upstream = repository {
+            flow<MarketDataResult<MarketQuote>> {
+                attempts += 1
+                throw kotlinx.coroutines.CancellationException("collector cancelled")
+            }
+        }
+        val retrying = RetryingMarketDataStreamRepository(
+            upstream = upstream,
+            maxRetries = 3,
+            initialDelayMillis = 0,
+            maxDelayMillis = 0
+        )
+        var caught: Throwable? = null
+
+        try {
+            retrying.observeQuotes("XAUUSD").collect()
+        } catch (error: Throwable) {
+            caught = error
+        }
+
+        assertEquals(1, attempts)
+        assertTrue(caught is kotlinx.coroutines.CancellationException)
+    }
+
+    @Test
     fun doesNotRetryOrdinaryUnavailableResult() = runBlocking {
         var attempts = 0
         val upstream = repository {
