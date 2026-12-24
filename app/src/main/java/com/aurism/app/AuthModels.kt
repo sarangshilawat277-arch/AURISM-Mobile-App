@@ -29,6 +29,11 @@ sealed interface AuthResult {
     data class Failure(val message: String) : AuthResult
 }
 
+sealed interface AuthOperationResult {
+    data object Success : AuthOperationResult
+    data class Failure(val message: String) : AuthOperationResult
+}
+
 /**
  * Provider-neutral API implemented by FirebaseAuthRepository.
  * Firebase project configuration is still required before provider calls can work.
@@ -37,6 +42,7 @@ interface AuthRepository {
     suspend fun signInWithEmail(email: String, password: String): AuthResult
     suspend fun createAccountWithEmail(email: String, password: String): AuthResult
     suspend fun signInWithGoogle(idToken: String): AuthResult
+    suspend fun sendPasswordResetEmail(email: String): AuthOperationResult
     suspend fun signOut()
 }
 
