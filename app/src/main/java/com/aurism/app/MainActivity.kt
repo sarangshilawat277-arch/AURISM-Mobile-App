@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.aurism.app.data.Candle
+import com.aurism.app.data.HistoricalCandleReplay
 import com.aurism.app.data.FeedConnectionStatus
 import com.aurism.app.data.MarketWorkspaceLoader
 import com.aurism.app.data.MultiTimeframeWorkspaceLoader
@@ -57,6 +58,10 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
     var quoteHealth by remember { mutableStateOf(FeedConnectionStatus.UNAVAILABLE) }
     var chartHealth by remember { mutableStateOf(FeedConnectionStatus.UNAVAILABLE) }
     var candles by remember { mutableStateOf<List<Candle>>(emptyList()) }
+    var replay by remember { mutableStateOf<HistoricalCandleReplay?>(null) }
+    var replayAnalysis by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
+    val chartCandles = replay?.visibleCandles ?: candles
+    val chartAnalysis = if (replay != null) replayAnalysis else analysisSnapshot
     var analysisSnapshot by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
     var refreshRequestId by remember { mutableStateOf(0) }
     var isRefreshing by remember { mutableStateOf(false) }
@@ -141,6 +146,22 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
         }
     }
     val timeframes = listOf("1m", "5m", "15m", "1H", "4H", "1D")
+
+    // Historical replay analysis uses the replay candle close as its evaluation clock.
+    LaunchedEffect(replay?.currentIndex, selectedTimeframe) {
+        val cursor = replay
+        if (cursor == null) {
+            replayAnalysis = null
+        } else {
+            replayAnalysis = null
+            val replayEngine = BasicIctAnalysisEngine(
+                nowMillis = { cursor.currentCandle.timestampMillis },
+                maximumDataAgeMillis = Long.MAX_VALUE
+            )
+            val result = cursor.analyseCurrent("XAUUSD", selectedTimeframe, replayEngine)
+            replayAnalysis = (result as? com.aurism.app.data.MarketDataResult.Success)?.value
+        }
+    }
 
     // Load the selected workspace once when the dashboard first opens.
     LaunchedEffect(Unit) {
@@ -252,10 +273,62 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
                         )
                         if (chartMode == "AURISM") {
+                            if (replay == null) {
+                                Button(
+                                    onClick = {
+                                        val closed = candles.filter { it.isClosed }
+                                        if (closed.isNotEmpty()) {
+                                            replay = HistoricalCandleReplay.from(closed)
+                                            chartResetViewKey += 1
+                                        }
+                                    },
+                                    enabled = candles.any { it.isClosed },
+                                    colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("Start historical replay", color = White) }
+                            } else {
+                                Card(
+                                    colors = CardDefaults.cardColors(containerColor = Navy),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text("HISTORICAL REPLAY", color = ElectricBlue,
+                                            fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            "Candle ${replay!!.currentIndex + 1} of ${replay!!.totalCandles} · " +
+                                                java.text.SimpleDateFormat("dd MMM yyyy · HH:mm", java.util.Locale.getDefault())
+                                                    .format(java.util.Date(replay!!.currentCandle.timestampMillis)),
+                                            color = White, fontSize = 12.sp
+                                        )
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OutlinedButton(onClick = { replay = replay?.stepBack() },
+                                                enabled = replay?.isAtStart == false,
+                                                modifier = Modifier.weight(1f)) { Text("Previous") }
+                                            Button(onClick = { replay = replay?.stepForward() },
+                                                enabled = replay?.isAtEnd == false,
+                                                modifier = Modifier.weight(1f),
+                                                colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue)) {
+                                                Text("Next candle", color = White)
+                                            }
+                                        }
+                                        TextButton(onClick = {
+                                            replay = null
+                                            replayAnalysis = null
+                                            chartResetViewKey += 1
+                                        }, modifier = Modifier.align(Alignment.End)) {
+                                            Text("Exit replay", color = Muted)
+                                        }
+                                        Text("ICT analysis uses closed candles up to this replay point only.",
+                                            color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                                    }
+                                }
+                            }
                             AurismCandleChart(
-                                candles = candles,
+                                candles = chartCandles,
                                 maxVisibleCandles = selectedCandleCount,
-                                analysisSnapshot = analysisSnapshot,
+                                analysisSnapshot = chartAnalysis,
                                 chartTimeframe = selectedTimeframe,
                                 resetViewKey = chartResetViewKey
                             )
@@ -307,7 +380,7 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                     timeframes.forEach { timeframe ->
                         val selected = selectedTimeframe == timeframe
                         Surface(color = if (selected) ElectricBlue else Panel, shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).clickable(role = Role.RadioButton) { selectedTimeframe = timeframe; refreshWorkspace(timeframe) }
+                            modifier = Modifier.weight(1f).clickable(role = Role.RadioButton) { selectedTimeframe = timeframe; replay = null; replayAnalysis = null; refreshWorkspace(timeframe) }
                                 .semantics { this.selected = selected; this.role = Role.RadioButton }) {
                             Text(timeframe, color = White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(vertical = 11.dp), textAlign = TextAlign.Center)
@@ -324,7 +397,7 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                 Text("ICT workspace", color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 IctTile("Market structure", "BOS · CHoCH / MSS · displacement", "BOS, CHoCH and MSS detection implemented")
                 IctTile("Liquidity", "Previous highs/lows · equal highs/lows", "Candidate swing and equal-level mapping implemented")
-                IctAnalysisPanel(snapshot = analysisSnapshot, selectedTimeframe = selectedTimeframe)
+                IctAnalysisPanel(snapshot = chartAnalysis, selectedTimeframe = selectedTimeframe)
                 IctTile("Analysis status", "Selected timeframe: $selectedTimeframe", "${candles.size} verified candles · ${analysisSnapshot?.availability ?: "Waiting for data"}")
                 Text("Educational analysis prototype · Observations only · No trade execution", color = Muted, fontSize = 11.sp,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp))

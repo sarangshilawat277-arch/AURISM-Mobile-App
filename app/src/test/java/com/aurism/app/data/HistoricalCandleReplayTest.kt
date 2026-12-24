@@ -116,7 +116,7 @@ class HistoricalCandleReplayTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun analysisRejectsBlankSymbol() = runBlocking {
+    fun analysisRejectsBlankSymbol(): Unit = runBlocking {
         HistoricalCandleReplay.from(history()).analyseCurrent(" ", "1m", object : IctAnalysisEngine {
             override suspend fun analyse(
                 symbol: String,
