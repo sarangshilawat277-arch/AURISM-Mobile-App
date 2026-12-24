@@ -114,4 +114,39 @@ class StreamingMarketWorkspaceTest {
         assertTrue(afterReconnect.chartCandles.single().timestampMillis == 60_000L)
     }
 
+
+    @Test
+    fun silentFeedTimeoutRetainsLastFormingCandleButMarksWorkspaceError() = runBlocking {
+        val workspace = StreamingMarketWorkspace(
+            pipeline = StreamingCandlePipeline(
+                MarketQuoteStreamMonitor(
+                    nowMillis = { 300_000L },
+                    maxAgeMillis = 300_000L,
+                    idleTimeoutMillis = 25L
+                )
+            )
+        )
+        val silentRepository = object : MarketDataStreamRepository {
+            override fun observeQuotes(symbol: String) =
+                kotlinx.coroutines.flow.flow<MarketDataResult<MarketQuote>> {
+                    emit(
+                        MarketDataResult.Success(
+                            MarketQuote("XAUUSD", 1999.9, 2000.1, 2000.0, 100_000L, "test-provider")
+                        )
+                    )
+                    kotlinx.coroutines.awaitCancellation()
+                }
+        }
+
+        val snapshots = workspace.observe(silentRepository, "XAUUSD", "1m").toList()
+        val latest = snapshots.last()
+
+        assertEquals(MarketQuoteStreamStatus.ERROR, latest.status)
+        assertEquals("Quote stream inactive for 25ms", latest.message)
+        assertEquals(listOf(60_000L), latest.chartCandles.map { it.timestampMillis })
+        assertTrue(latest.analysisCandles.isEmpty())
+        assertFalse(latest.formingCandle!!.isClosed)
+        assertEquals(2000.0, latest.formingCandle!!.close, 0.0)
+    }
+
 }
