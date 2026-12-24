@@ -8,16 +8,18 @@ This document describes the provider-neutral streaming path. It is an integratio
 
 1. A provider adapter implements `MarketDataStreamRepository.observeQuotes(symbol)`.
 2. Each provider event is represented as `MarketDataResult.Success`, `Unavailable`, or `Failure`.
-3. `MarketQuoteStreamMonitor` validates the instrument, quote fields, timestamp, and freshness. Invalid or stale quotes are emitted without exposing a usable quote.
-4. `StreamingCandlePipeline` passes only connected, validated quotes to one `QuoteCandleAggregator` instance for the requested symbol and timeframe.
-5. The aggregator emits completed-candle deltas and the current forming candle. It never fabricates candles for intervals with no quote.
-6. `StreamingCandleHistory` accumulates those deltas into bounded chart snapshots. A single history instance must belong to one stream collector.
+3. `RetryingMarketDataStreamRepository` may wrap the provider adapter. It retries only upstream transport exceptions, using bounded exponential backoff. It does not retry ordinary result events and propagates coroutine cancellation.
+4. `MarketQuoteStreamMonitor` validates the instrument, quote fields, timestamp, and freshness. Invalid or stale quotes are emitted without exposing a usable quote.
+5. `StreamingCandlePipeline` passes only connected, validated quotes to one `QuoteCandleAggregator` instance for the requested symbol and timeframe.
+6. The aggregator emits completed-candle deltas and the current forming candle. It never fabricates candles for intervals with no quote.
+7. `StreamingCandleHistory` accumulates those deltas into bounded chart snapshots. A single history instance must belong to one stream collector.
 
 ## Lifecycle and failure semantics
 
 - A clean stream completion becomes an explicit unavailable state (`Quote stream ended`).
-- An unexpected upstream exception becomes an error state.
-- Coroutine cancellation is propagated; it must not be translated into a provider error.
+- An unexpected upstream exception becomes an error state after the retry wrapper exhausts its configured retry limit.
+- Retry delays are bounded; cancellation is never retried or translated into a provider error.
+- Ordinary provider `Unavailable` and `Failure` result events are surfaced as-is and are not automatically retried by the transport wrapper.
 - Invalid and stale quote events do not become chart prices.
 - On disconnect, history retains the last verified candles for context, but the UI must show the feed as disconnected and must not imply that retained values are current.
 - When reconnecting, the adapter must define whether it resumes from a sequence/cursor or starts a fresh stream. Duplicate and out-of-order quotes are rejected by the aggregator.
@@ -36,7 +38,7 @@ Before wiring this pipeline into the chart workspace:
 - Select a provider with documented XAUUSD coverage.
 - Verify the provider's current rights for the intended app distribution, including public display and redistribution.
 - Confirm credentials can be protected appropriately; do not embed permanent secrets in the Android client.
-- Implement reconnect/backoff and lifecycle cancellation in the provider adapter.
+- Implement provider-specific reconnect/backoff and lifecycle cancellation in the provider adapter. The generic retry wrapper is a reusable transport helper, not a substitute for provider-specific heartbeat, cursor-resume, or rate-limit behavior.
 - Ensure the stream is started/stopped with the relevant screen or application lifecycle and is not duplicated by recomposition.
 - Route accumulated history to the chart and closed candles to analysis separately.
 - Keep a visible stale/disconnected indicator while retaining historical context.
@@ -44,4 +46,4 @@ Before wiring this pipeline into the chart workspace:
 
 ## Current implementation status
 
-The monitor, quote-to-candle pipeline, and bounded streaming history are implemented as reusable components with unit tests. No live provider adapter is selected or connected. The dashboard still uses `UnavailableMarketDataRepository`; therefore live charts are not available yet.
+The monitor, quote-to-candle pipeline, bounded streaming history, and generic bounded transport retry wrapper are implemented with unit tests. No live provider adapter is selected or connected. The dashboard still uses `UnavailableMarketDataRepository`; therefore live charts are not available yet.
