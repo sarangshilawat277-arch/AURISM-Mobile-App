@@ -395,6 +395,21 @@ fun AurismCandleChart(
             verticalAlignment = Alignment.CenterVertically
         ) {
             val panStep = (effectiveVisibleCandles / 4).coerceAtLeast(1)
+            if (selectedCandleTimestampMillis != null) {
+                Surface(
+                    modifier = Modifier.size(28.dp)
+                        .clickable(role = Role.Button) {
+                            selectedCandleTimestampMillis = null
+                        }
+                        .semantics { contentDescription = "Clear selected candle inspection" },
+                    color = ChartGrid,
+                    shape = RoundedCornerShape(7.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("×", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
             Surface(
                 modifier = Modifier.size(28.dp)
                     .clickable(enabled = panOffset < maxPanOffset, role = Role.Button) {
