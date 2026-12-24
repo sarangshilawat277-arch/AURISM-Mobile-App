@@ -63,4 +63,27 @@ class StreamingMarketWorkspaceTest {
         MarketDataResult.Success(
             MarketQuote("XAUUSD", 1999.9, 2000.1, price, timestamp, "test-provider")
         )
+    @Test
+    fun resetClearsChartAndAnalysisHistory() = runBlocking {
+        val workspace = StreamingMarketWorkspace(
+            pipeline = StreamingCandlePipeline(
+                MarketQuoteStreamMonitor(nowMillis = { 300_000L }, maxAgeMillis = 300_000L)
+            )
+        )
+        val repository = repository(
+            success(100_000L, 2000.0),
+            success(160_000L, 2001.0)
+        )
+
+        workspace.observe(repository, "XAUUSD", "1m").toList()
+        assertTrue(workspace.snapshot().chartCandles.isNotEmpty())
+
+        workspace.reset()
+
+        val reset = workspace.snapshot()
+        assertTrue(reset.chartCandles.isEmpty())
+        assertTrue(reset.analysisCandles.isEmpty())
+        assertEquals(null, reset.formingCandle)
+    }
+
 }
