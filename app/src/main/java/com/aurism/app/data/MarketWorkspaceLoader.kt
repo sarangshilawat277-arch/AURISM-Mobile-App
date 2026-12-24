@@ -18,7 +18,8 @@ enum class FeedConnectionStatus {
     STALE,
     UNAVAILABLE,
     ERROR,
-    INVALID
+    INVALID,
+    UNVERIFIED
 }
 
 data class MarketWorkspaceState(
@@ -109,11 +110,14 @@ class MarketWorkspaceLoader(
                         chartConnectionStatus = FeedConnectionStatus.INVALID
                     )
                 } else if (candles.any { !it.isClosed }) {
-                    val formingCount = candles.count { !it.isClosed }
+                    val unconfirmedCount = candles.count { !it.isClosed }
                     state.copy(
-                        chartStatus = "Candles rejected · $formingCount forming candle(s) are not confirmed closed",
+                        // Unconfirmed provider OHLC may be displayed as a clearly
+                        // labelled chart preview, but is never passed to ICT analysis.
+                        candles = candles,
+                        chartStatus = "Unconfirmed OHLC preview · $unconfirmedCount candle(s) lack provider close confirmation",
                         analysisStatus = "Analysis blocked · only provider-confirmed closed candles can be analysed",
-                        chartConnectionStatus = FeedConnectionStatus.INVALID
+                        chartConnectionStatus = FeedConnectionStatus.UNVERIFIED
                     )
                 } else {
                     val analysisResult = try {
