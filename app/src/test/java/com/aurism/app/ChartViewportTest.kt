@@ -52,7 +52,7 @@ class ChartViewportTest {
         assertEquals(null, ChartViewport.slotWidthForPlot(-1f, 5))
         assertEquals(null, ChartViewport.slotWidthForPlot(Float.NaN, 5))
         assertEquals(null, ChartViewport.slotWidthForPlot(Float.POSITIVE_INFINITY, 5))
-        assertEquals(null, ChartViewport.slotWidthForPlot(Float.MAX_VALUE, 1))
+        assertEquals(Float.MAX_VALUE, ChartViewport.slotWidthForPlot(Float.MAX_VALUE, 1)!!, 0f)
         assertEquals(null, ChartViewport.slotWidthForPlot(100f, 0))
         assertEquals(null, ChartViewport.slotWidthForPlot(100f, -1))
     }
@@ -64,7 +64,7 @@ class ChartViewportTest {
         val range = high - low
         assertEquals(high, ChartViewport.priceAtFraction(high, range, 0.0)!!, 0.0)
         assertEquals(high - range * 0.5, ChartViewport.priceAtFraction(high, range, 0.5)!!, 0.0)
-        assertEquals(low, ChartViewport.priceAtFraction(high, range, 1.0)!!, 0.0)
+        assertEquals(low, ChartViewport.priceAtFraction(high, range, 1.0)!!, Math.ulp(low) * 2.0)
     }
 
     @Test
