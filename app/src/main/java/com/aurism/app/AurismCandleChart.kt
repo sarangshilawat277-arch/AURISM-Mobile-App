@@ -311,12 +311,32 @@ fun AurismCandleChart(
                 val selectedCandle = visibleCandles.getOrNull(selectedLocalIndex)
                 Column {
                     if (selectedCandle != null) {
+                        val bullish = selectedCandle.close >= selectedCandle.open
+                        val direction = if (bullish) "BULLISH" else "BEARISH"
+                        val directionColor = if (bullish) BullishCandle else BearishCandle
+                        Text(
+                            "SELECTED · $direction · ${if (selectedCandle.isClosed) "CLOSED" else "FORMING"}",
+                            color = directionColor,
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                         Text("O ${formatPrice(selectedCandle.open)}  H ${formatPrice(selectedCandle.high)}", color = BullishCandle, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
                         Text("L ${formatPrice(selectedCandle.low)}  C ${formatPrice(selectedCandle.close)}", color = BearishCandle, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                        val candleRange = selectedCandle.high - selectedCandle.low
+                        val candleBody = kotlin.math.abs(selectedCandle.close - selectedCandle.open)
+                        Text(
+                            "RANGE ${formatPrice(candleRange)} · BODY ${formatPrice(candleBody)}",
+                            color = ChartText,
+                            fontSize = 8.sp
+                        )
+                        selectedCandle.volume?.let { volume ->
+                            Text("VOLUME ${String.format(Locale.US, "%.2f", volume)}", color = ChartText, fontSize = 8.sp)
+                        }
                         Text(formatTime(selectedCandle.timestampMillis), color = ChartText, fontSize = 8.sp)
                     } else {
                         Text("H  ${formatPrice(maxPrice)}", color = BullishCandle, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         Text("L  ${formatPrice(minPrice)}", color = BearishCandle, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Tap a candle to inspect OHLC", color = ChartText, fontSize = 8.sp)
                     }
                 }
                 Spacer(Modifier.weight(1f))
