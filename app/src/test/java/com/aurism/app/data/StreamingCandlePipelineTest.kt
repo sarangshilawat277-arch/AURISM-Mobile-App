@@ -20,13 +20,15 @@ class StreamingCandlePipelineTest {
             success(160_000L, 2001.0)
         )), "XAUUSD", "1m").toList()
 
-        assertEquals(3, states.size)
+        assertEquals(4, states.size)
         assertEquals(MarketQuoteStreamStatus.CONNECTED, states[0].status)
         assertFalse(states[0].currentCandle?.isClosed ?: true)
         assertEquals(1, states[2].completedCandles.size)
         assertTrue(states[2].completedCandles.single().isClosed)
         assertEquals(2002.0, states[2].completedCandles.single().high, 0.0)
         assertFalse(states[2].currentCandle?.isClosed ?: true)
+        assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, states[3].status)
+        assertEquals("Quote stream ended", states[3].message)
     }
 
     @Test
@@ -38,6 +40,7 @@ class StreamingCandlePipelineTest {
 
         assertEquals(MarketQuoteStreamStatus.CONNECTED, states[0].status)
         assertEquals(MarketQuoteStreamStatus.INVALID, states[1].status)
+        assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, states[2].status)
         assertNull(states[1].completedCandles.firstOrNull())
         assertEquals(240_000L, states[1].currentCandle?.timestampMillis)
     }
@@ -51,6 +54,7 @@ class StreamingCandlePipelineTest {
 
         assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, states[0].status)
         assertEquals(MarketQuoteStreamStatus.ERROR, states[1].status)
+        assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, states[2].status)
         assertNull(states[0].currentCandle)
         assertNull(states[1].currentCandle)
     }

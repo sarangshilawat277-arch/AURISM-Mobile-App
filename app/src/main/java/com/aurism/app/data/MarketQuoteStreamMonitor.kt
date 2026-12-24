@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
 
 /** Connection state derived only from events emitted by a configured provider. */
 enum class MarketQuoteStreamStatus {
@@ -82,6 +83,17 @@ class MarketQuoteStreamMonitor(
                     is MarketDataResult.Failure -> MarketQuoteStreamState(
                         MarketQuoteStreamStatus.ERROR,
                         message = result.message
+                    )
+                }
+            }
+            .onCompletion { cause ->
+                // A clean end is still a disconnect; never leave the UI showing a live feed.
+                if (cause == null) {
+                    emit(
+                        MarketQuoteStreamState(
+                            MarketQuoteStreamStatus.UNAVAILABLE,
+                            message = "Quote stream ended"
+                        )
                     )
                 }
             }

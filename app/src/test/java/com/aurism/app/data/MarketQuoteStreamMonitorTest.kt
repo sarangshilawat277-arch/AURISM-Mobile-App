@@ -16,9 +16,11 @@ class MarketQuoteStreamMonitorTest {
         val quote = quote(timestamp = now)
         val states = monitor().observe(repository(listOf(MarketDataResult.Success(quote))), "XAUUSD").toList()
 
-        assertEquals(1, states.size)
-        assertEquals(MarketQuoteStreamStatus.CONNECTED, states.single().status)
-        assertEquals(quote, states.single().quote)
+        assertEquals(2, states.size)
+        assertEquals(MarketQuoteStreamStatus.CONNECTED, states[0].status)
+        assertEquals(quote, states[0].quote)
+        assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, states[1].status)
+        assertEquals("Quote stream ended", states[1].message)
     }
 
     @Test
@@ -32,6 +34,7 @@ class MarketQuoteStreamMonitorTest {
 
         assertEquals(MarketQuoteStreamStatus.STALE, states[0].status)
         assertEquals(MarketQuoteStreamStatus.INVALID, states[1].status)
+        assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, states[2].status)
         assertNull(states[0].quote)
         assertNull(states[1].quote)
     }
@@ -44,6 +47,7 @@ class MarketQuoteStreamMonitorTest {
 
         assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, states[0].status)
         assertEquals(MarketQuoteStreamStatus.ERROR, states[1].status)
+        assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, states[2].status)
         assertNull(states[0].quote)
         assertNull(states[1].quote)
     }
