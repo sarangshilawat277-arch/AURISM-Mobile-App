@@ -55,6 +55,21 @@ class StreamingCandleHistoryTest {
     }
 
     @Test
+    fun rejectsInvalidOhlcAndNonFiniteVolumeWithoutChangingHistory() {
+        val history = StreamingCandleHistory()
+        history.accept(state(listOf(candle(0, true)), candle(60_000, false)))
+        val invalidOhlc = candle(120_000, true).copy(high = 1999.0)
+        val invalid = history.accept(state(listOf(invalidOhlc), candle(180_000, false)))
+        assertEquals(MarketQuoteStreamStatus.INVALID, invalid.status)
+        assertEquals(listOf(0L, 60_000L), invalid.chartCandles.map { it.timestampMillis })
+
+        val invalidVolume = candle(120_000, true).copy(volume = Double.NaN)
+        val invalidVolumeResult = history.accept(state(listOf(invalidVolume), candle(180_000, false)))
+        assertEquals(MarketQuoteStreamStatus.INVALID, invalidVolumeResult.status)
+        assertEquals(listOf(0L, 60_000L), invalidVolumeResult.chartCandles.map { it.timestampMillis })
+    }
+
+    @Test
     fun rejectsInconsistentCandleStateWithoutChangingHistory() {
         val history = StreamingCandleHistory()
         history.accept(state(listOf(candle(0, true)), candle(60_000, false)))

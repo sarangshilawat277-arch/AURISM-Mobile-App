@@ -41,6 +41,9 @@ class StreamingCandleHistory(
         if (incoming.any { !it.isClosed } || candidateForming?.isClosed == true) {
             return snapshot(MarketQuoteStreamStatus.INVALID, "Pipeline candle close state is inconsistent")
         }
+        if ((incoming + listOfNotNull(candidateForming)).any { !it.hasValidValues() }) {
+            return snapshot(MarketQuoteStreamStatus.INVALID, "Candle contains invalid OHLC or volume values")
+        }
         if (incoming.zipWithNext().any { (a, b) -> b.timestampMillis <= a.timestampMillis }) {
             return snapshot(MarketQuoteStreamStatus.INVALID, "Completed candles are not chronological")
         }
@@ -78,6 +81,15 @@ class StreamingCandleHistory(
         status: MarketQuoteStreamStatus = MarketQuoteStreamStatus.UNAVAILABLE,
         message: String = "No stream updates"
     ) = StreamingCandleHistorySnapshot(status, closed.toList(), forming, message)
+
+    private fun Candle.hasValidValues(): Boolean {
+        val prices = listOf(open, high, low, close)
+        return timestampMillis >= 0L &&
+            prices.all { it.isFinite() && it > 0.0 } &&
+            high >= maxOf(open, close, low) &&
+            low <= minOf(open, close, high) &&
+            (volume == null || (volume.isFinite() && volume >= 0.0))
+    }
 
     fun reset() {
         closed.clear()
