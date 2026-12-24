@@ -177,7 +177,7 @@ class StreamingCandleHistoryTest {
         assertEquals(listOf(1L, 60_001L), latest.analysisCandles.map { it.timestampMillis })
         assertTrue(latest.analysisCandles.all { it.isClosed })
         assertFalse(latest.formingCandle!!.isClosed)
-        assertEquals(120_000L, latest.formingCandle!!.timestampMillis)
+        assertEquals(120_001L, latest.formingCandle!!.timestampMillis)
     }
 
     @Test
