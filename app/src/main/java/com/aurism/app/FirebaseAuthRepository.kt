@@ -3,6 +3,7 @@ package com.aurism.app
 import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuth.AuthStateListener
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
@@ -57,6 +58,18 @@ class FirebaseAuthRepository private constructor(
         if (idToken.isBlank()) return AuthResult.Failure("Google sign-in could not be started.")
         val credential = GoogleAuthProvider.getCredential(idToken, null)
         return execute { firebaseAuth.signInWithCredential(credential) }
+    }
+
+    fun currentUser(): AuthUser? = firebaseAuth.currentUser?.toAuthUser()
+
+    fun addAuthStateListener(onChanged: (AuthUser?) -> Unit): AuthStateListener {
+        val listener = AuthStateListener { auth -> onChanged(auth.currentUser?.toAuthUser()) }
+        firebaseAuth.addAuthStateListener(listener)
+        return listener
+    }
+
+    fun removeAuthStateListener(listener: AuthStateListener) {
+        firebaseAuth.removeAuthStateListener(listener)
     }
 
     override suspend fun signOut() {
