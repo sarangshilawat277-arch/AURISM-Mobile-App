@@ -96,6 +96,13 @@ class ChartViewportTest {
     }
 
     @Test
+    fun chartTapRejectsHeaderAndFooterOutsidePlotHeight() {
+        assertEquals(null, ChartViewport.candleIndexAtPoint(50f, 9f, 0f, 100f, 10f, 90f, 0, 5, 5))
+        assertEquals(null, ChartViewport.candleIndexAtPoint(50f, 91f, 0f, 100f, 10f, 90f, 0, 5, 5))
+        assertEquals(2, ChartViewport.candleIndexAtPoint(50f, 50f, 0f, 100f, 10f, 90f, 0, 5, 5))
+    }
+
+    @Test
     fun chartTapDoesNotReturnIndexBeyondAvailableCandles() {
         assertEquals(4, ChartViewport.candleIndexAtX(99f, 0f, 100f, 4, 1, 5))
     }
