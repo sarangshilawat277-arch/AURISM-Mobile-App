@@ -63,6 +63,11 @@ class StreamingCandleHistoryTest {
         assertEquals(MarketQuoteStreamStatus.INVALID, invalid.status)
         assertEquals(listOf(0L, 60_000L), invalid.chartCandles.map { it.timestampMillis })
 
+        val invalidLow = candle(120_000, true).copy(low = 2000.25)
+        val invalidLowResult = history.accept(state(listOf(invalidLow), candle(180_000, false)))
+        assertEquals(MarketQuoteStreamStatus.INVALID, invalidLowResult.status)
+        assertEquals(listOf(0L, 60_000L), invalidLowResult.chartCandles.map { it.timestampMillis })
+
         val invalidVolume = candle(120_000, true).copy(volume = Double.NaN)
         val invalidVolumeResult = history.accept(state(listOf(invalidVolume), candle(180_000, false)))
         assertEquals(MarketQuoteStreamStatus.INVALID, invalidVolumeResult.status)
