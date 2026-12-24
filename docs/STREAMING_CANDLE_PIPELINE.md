@@ -23,6 +23,7 @@ This document describes the provider-neutral streaming path. It is an integratio
 - Invalid and stale quote events do not become chart prices.
 - On disconnect, history retains the last verified candles for context, but the UI must show the feed as disconnected and must not imply that retained values are current.
 - When reconnecting, the adapter must define whether it resumes from a sequence/cursor or starts a fresh stream. Duplicate and out-of-order quotes are rejected by the aggregator.
+- If a reconnect resumes inside the same candle bucket, history preserves the prior open/high/low and updates the close. Volume is retained only when one side is missing; when both pre- and post-reconnect volume values exist, the merged volume is set to unknown because providers differ on whether volume is cumulative or incremental. A provider-specific volume contract is required before safely combining those values.
 - A provider adapter must not silently replace missing data with synthetic values.
 
 ## Candle timestamp and boundary requirements
