@@ -152,4 +152,34 @@ class IctAnalysisModelsTest {
     fun priceZoneAcceptsOrderedBounds() {
         PriceZone(lowerPrice = 2_000.0, upperPrice = 2_100.0)
     }
+    
+    @Test
+    fun rejectsStructureOverlayAttachedToFormingLatestCandle() {
+        val candle = Candle(
+            timestampMillis = 1_699_999_999_000L,
+            open = 2_000.0,
+            high = 2_010.0,
+            low = 1_990.0,
+            close = 2_005.0,
+            isClosed = false
+        )
+        val event = bosEvent(true, true).copy(
+            candleCloseTimeEpochMillis = candle.timestampMillis,
+            referencePrice = 2_004.0
+        )
+        val readySnapshot = snapshot("15m", AnalysisAvailability.READY).copy(
+            structureEvents = listOf(event)
+        )
+
+        val error = analysisSnapshotValidationError(
+            snapshot = readySnapshot,
+            requestedSymbol = "XAUUSD",
+            requestedTimeframe = "15m",
+            verifiedCandles = listOf(candle),
+            nowEpochMillis = 1_700_000_000_000L
+        )
+
+        assertTrue(error?.contains("still forming") == true)
+    }
+
 }
