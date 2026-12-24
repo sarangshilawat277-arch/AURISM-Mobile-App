@@ -50,3 +50,21 @@ No provider is selected or connected. The app must continue to show an explicit 
 ## Stream inactivity handling
 
 The provider-neutral `MarketQuoteStreamMonitor` waits for the next provider event with a configurable idle timeout (90 seconds by default). If no event arrives before the timeout, it emits an explicit error state without a quote. The timeout is a safety net, not a provider heartbeat guarantee: before production use, confirm the provider's expected heartbeat/update cadence and choose a timeout that is appropriate for that feed and market session. The generic monitor does not reconnect by itself. Provider-specific reconnect, heartbeat, sequence/cursor recovery, and rate-limit handling remain the adapter's responsibility.
+
+## Free-tier provider screening (2026-12-24)
+
+This is a preliminary documentation review, not legal approval. No provider below is currently authorized or configured in AURISM.
+
+| Candidate | What public documentation says | AURISM decision |
+|---|---|---|
+| Twelve Data Basic | Free Basic is for personal/internal use and is not licensed to display data to outside app users. Business plans may permit customer-facing display, subject to exchange licensing; redistribution requires a separate agreement. Commercial use for regions outside the US requires additional approval. | Do not use the free Basic tier for an app-distributed feed. Revisit only if the provider confirms the intended India-based app display and required rights in writing. |
+| iTick | Public commodity API material advertises XAU/USD quotes, streaming and OHLC history, but states that redistribution without permission is prohibited. | Not eligible for an app-facing feed without explicit written redistribution/display permission. |
+| Goldprice.dev | Public free-plan material describes 15-minute-delayed spot prices and daily history only, with a visible attribution link for commercial use. | Does not meet AURISM's intraday 1m–4H candle requirement; not a full chart-feed solution. Verify the current provider terms before any use. |
+| SiftingIO | Public commodity API material describes its free tier as evaluation/internal non-commercial use; customer-facing display is associated with eligible paid plans and licensing terms. | Free tier is not established as permission for public app display. Do not connect it on that basis. |
+
+### Screening conclusion
+
+No reviewed free tier is currently confirmed to satisfy both (a) the required XAUUSD intraday candle coverage and (b) permission to display the feed to AURISM app users. Therefore the provider-neutral repository remains in its explicit unavailable state. This is intentional and safer than embedding a free personal-use key or presenting delayed/daily-only prices as a live intraday feed.
+
+A future provider can be added without changing the chart renderer: implement the existing `MarketDataRepository` contract, validate quotes/candles, and pass only validated data to the workspace. Keep provider credentials out of the Android client and public repository.
+
