@@ -108,6 +108,13 @@ class MarketWorkspaceLoader(
                         analysisStatus = "Analysis blocked · candle validation failed",
                         chartConnectionStatus = FeedConnectionStatus.INVALID
                     )
+                } else if (candles.any { !it.isClosed }) {
+                    val formingCount = candles.count { !it.isClosed }
+                    state.copy(
+                        chartStatus = "Candles rejected · $formingCount forming candle(s) are not confirmed closed",
+                        analysisStatus = "Analysis blocked · only provider-confirmed closed candles can be analysed",
+                        chartConnectionStatus = FeedConnectionStatus.INVALID
+                    )
                 } else {
                     val analysisResult = try {
                         analysisEngine.analyse(symbol, timeframe, candles)
