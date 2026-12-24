@@ -126,4 +126,14 @@ class ChartViewportTest {
     fun chartTapDoesNotReturnIndexBeyondAvailableCandles() {
         assertEquals(4, ChartViewport.candleIndexAtX(99f, 0f, 100f, 4, 1, 5))
     }
+
+    @Test
+    fun chartTapClampsToAvailableHistoryWithoutIntegerOverflow() {
+        assertEquals(
+            Int.MAX_VALUE - 1,
+            ChartViewport.candleIndexAtX(
+                100f, 0f, 100f, Int.MAX_VALUE - 1, 10, Int.MAX_VALUE
+            )
+        )
+    }
 }
