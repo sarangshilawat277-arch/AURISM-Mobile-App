@@ -149,22 +149,16 @@ fun AurismCandleChart(
                     }
                     val visibleCount = ChartViewport.visibleCandleCount(maxVisibleCandles, zoomFactor)
                     val slotWidth = ((size.width - 66.dp.toPx()) / visibleCount).coerceAtLeast(1f)
-                    if (pan.x.isFinite() && slotWidth.isFinite() && slotWidth > 0f) {
-                        // Bound accumulated gesture input to useful retained history. This
-                        // prevents extreme/non-finite pointer deltas from poisoning future drags.
-                        val maxUsefulDrag = slotWidth * candles.size.coerceAtMost(250).coerceAtLeast(1)
-                        val accumulated = dragRemainder - pan.x
-                        dragRemainder = if (accumulated.isFinite()) {
-                            accumulated.coerceIn(-maxUsefulDrag, maxUsefulDrag)
-                        } else {
-                            0f
-                        }
-                        val candleShift = (dragRemainder / slotWidth)
-                            .coerceIn(-250f, 250f).toInt()
-                        if (candleShift != 0) {
-                            panOffset = ChartViewport.panBy(panOffset, candleShift, candles.size, visibleCount)
-                            dragRemainder -= candleShift * slotWidth
-                        }
+                    dragRemainder = ChartViewport.boundedDragRemainder(
+                        currentRemainder = dragRemainder,
+                        deltaPx = pan.x,
+                        slotWidth = slotWidth,
+                        candleCount = candles.size
+                    )
+                    val candleShift = ChartViewport.candleShiftForDrag(dragRemainder, slotWidth)
+                    if (candleShift != 0) {
+                        panOffset = ChartViewport.panBy(panOffset, candleShift, candles.size, visibleCount)
+                        dragRemainder -= candleShift * slotWidth
                     }
                 }
             }
