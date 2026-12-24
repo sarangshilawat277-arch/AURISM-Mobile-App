@@ -332,7 +332,7 @@ fun AURISMDashboard(
                             chartHealth == FeedConnectionStatus.CONNECTED ->
                                 "Chart connected · quote unavailable"
                             quoteHealth == FeedConnectionStatus.CONNECTED && chartHealth == FeedConnectionStatus.UNVERIFIED ->
-                                "Quote connected · OHLC preview available"
+                                "Quote connected · snapshot preview available"
                             quoteHealth == FeedConnectionStatus.CONNECTED ->
                                 "Quote connected · chart unavailable"
                             else -> "Market feed not connected"
@@ -350,7 +350,7 @@ fun AURISMDashboard(
                         }
                         Text(
                             if (quoteHealth == FeedConnectionStatus.CONNECTED)
-                                "Indicative mid-market reference price · not a broker quote. XAUS OHLC previews are displayed separately; unconfirmed candles are excluded from ICT analysis."
+                                "Indicative mid-market reference price · not a broker quote. Snapshot-derived preview candles are separate from provider OHLC and excluded from ICT analysis."
                             else
                                 "Waiting for a fresh XAUS reference update. Stale and unavailable values are not presented as live.",
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
