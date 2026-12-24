@@ -65,6 +65,24 @@ class StreamingCandleHistoryTest {
     }
 
     @Test
+    fun reconnectingInsideSameBucketPreservesPreDisconnectCandleRange() {
+        val history = StreamingCandleHistory()
+        history.accept(
+            state(emptyList(), candle(60_000, false).copy(open = 2000.0, high = 2004.0, low = 1998.0, close = 2001.0))
+        )
+
+        val resumed = history.accept(
+            state(emptyList(), candle(60_000, false).copy(open = 2002.0, high = 2003.0, low = 2000.0, close = 2002.5))
+        )
+
+        val forming = requireNotNull(resumed.formingCandle)
+        assertEquals(2000.0, forming.open, 0.0)
+        assertEquals(2004.0, forming.high, 0.0)
+        assertEquals(1998.0, forming.low, 0.0)
+        assertEquals(2002.5, forming.close, 0.0)
+    }
+
+    @Test
     fun rejectsFormingCandleThatDuplicatesLatestClosedCandle() {
         val history = StreamingCandleHistory()
         history.accept(state(listOf(candle(0, true)), forming = null))

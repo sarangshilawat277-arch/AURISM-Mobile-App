@@ -75,7 +75,26 @@ class StreamingCandleHistory(
             closed.addLast(candle)
             while (closed.size > maxCandles) closed.removeFirst()
         }
-        forming = candidateForming ?: if (incoming.isEmpty()) forming else null
+        forming = when {
+            candidateForming == null -> if (incoming.isEmpty()) forming else null
+            forming != null && forming?.timestampMillis == candidateForming.timestampMillis -> {
+                // A restarted stream can resume inside the same candle bucket.
+                // Preserve the already observed open/high/low instead of losing
+                // pre-disconnect movement when the new aggregator starts fresh.
+                val previous = requireNotNull(forming)
+                candidateForming.copy(
+                    open = previous.open,
+                    high = maxOf(previous.high, candidateForming.high),
+                    low = minOf(previous.low, candidateForming.low),
+                    volume = when {
+                        previous.volume != null && candidateForming.volume != null ->
+                            previous.volume + candidateForming.volume
+                        else -> candidateForming.volume ?: previous.volume
+                    }
+                )
+            }
+            else -> candidateForming
+        }
 
         return snapshot(state.status, state.message)
     }
