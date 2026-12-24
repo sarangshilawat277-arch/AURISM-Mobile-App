@@ -54,7 +54,7 @@ fun AURISMRoot() {
     val context = LocalContext.current
     val authRepository = remember(context) { FirebaseAuthRepository.createIfConfigured(context) }
     var authenticatedUser by remember(authRepository) { mutableStateOf(authRepository?.currentUser()) }
-    var demoMode by remember { mutableStateOf(false) }
+    var guestWorkspace by remember { mutableStateOf(false) }
     var authStatusMessage by remember { mutableStateOf<String?>(null) }
     var isSigningOut by remember { mutableStateOf(false) }
 
@@ -68,12 +68,12 @@ fun AURISMRoot() {
     }
 
     val scope = rememberCoroutineScope()
-    if (demoMode || authenticatedUser != null) {
+    if (guestWorkspace || authenticatedUser != null) {
         AURISMDashboard(
             isAuthenticated = authenticatedUser != null,
             authStatusMessage = authStatusMessage,
             isSigningOut = isSigningOut,
-            onExitDemo = {
+            onExitWorkspace = {
                 if (authenticatedUser != null && authRepository != null) {
                     if (!isSigningOut) scope.launch {
                         isSigningOut = true
@@ -89,14 +89,14 @@ fun AURISMRoot() {
                         }
                     }
                 } else {
-                    demoMode = false
+                    guestWorkspace = false
                     authStatusMessage = null
                 }
             }
         )
     } else {
         AuthEntryScreen(
-            onContinueDemo = { demoMode = true },
+            onOpenWorkspace = { guestWorkspace = true },
             onAuthenticated = { authenticatedUser = authRepository?.currentUser() }
         )
     }
@@ -104,7 +104,7 @@ fun AURISMRoot() {
 
 @Composable
 private fun AuthEntryScreen(
-    onContinueDemo: () -> Unit,
+    onOpenWorkspace: () -> Unit,
     onAuthenticated: () -> Unit
 ) {
     var isCreateAccount by remember { mutableStateOf(false) }
@@ -266,11 +266,11 @@ private fun AuthEntryScreen(
                 }
             }
             Spacer(Modifier.height(18.dp))
-            TextButton(onClick = onContinueDemo) {
-                Text("Continue in demo mode", color = AuthMuted)
+            TextButton(onClick = onOpenWorkspace) {
+                Text("Explore AURISM", color = AuthMuted)
             }
             Text(
-                "Demo access does not connect an account or enable live market data.",
+                "Guest access does not connect an account. Live market data appears only after a permitted source is connected.",
                 color = AuthMuted, fontSize = 10.sp, textAlign = TextAlign.Center
             )
         }
