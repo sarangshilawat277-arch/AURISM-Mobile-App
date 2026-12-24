@@ -80,6 +80,46 @@ class SelectedTimeframeStreamingWorkspaceTest {
         }
     }
 
+    @Test
+    fun rejectsUnsupportedTimeframeBeforeOpeningProviderStream() = runBlocking {
+        val starts = AtomicInteger()
+        val repository = object : MarketDataStreamRepository {
+            override fun observeQuotes(symbol: String) = flow<MarketDataResult<MarketQuote>> {
+                starts.incrementAndGet()
+                awaitCancellation()
+            }
+        }
+
+        try {
+            SelectedTimeframeStreamingWorkspace(repository)
+                .observe("XAUUSD", MutableStateFlow("2h"))
+                .collect {}
+            throw AssertionError("Unsupported timeframe must be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("Unsupported timeframe"))
+        }
+
+        assertEquals(0, starts.get())
+    }
+
+    @Test
+    fun rejectsBlankSymbolBeforeObservingSelection() = runBlocking {
+        val repository = object : MarketDataStreamRepository {
+            override fun observeQuotes(symbol: String) = flow<MarketDataResult<MarketQuote>> {
+                awaitCancellation()
+            }
+        }
+
+        try {
+            SelectedTimeframeStreamingWorkspace(repository)
+                .observe("  ", MutableStateFlow("1m"))
+                .collect {}
+            throw AssertionError("Blank symbol must be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertEquals("Symbol is required", expected.message)
+        }
+    }
+
     private suspend fun waitUntil(condition: () -> Boolean) {
         repeat(100) {
             if (condition()) return
