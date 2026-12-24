@@ -104,7 +104,7 @@ class StreamingMarketWorkspaceTest {
         assertEquals(2000.0, beforeReconnect.open, 0.0)
         assertEquals(2004.0, beforeReconnect.high, 0.0)
 
-        val secondConnection = repository(success(120_000L, 2001.0))
+        val secondConnection = repository(success(115_000L, 2001.0))
         val afterReconnect = workspace.observe(secondConnection, "XAUUSD", "1m").toList().last()
 
         assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, afterReconnect.status)
