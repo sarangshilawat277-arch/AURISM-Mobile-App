@@ -84,3 +84,21 @@ The native chart interaction layer has additional automated unit coverage for vi
 
 These tests validate calculation boundaries; they do not replace visual, accessibility, performance, or physical-device testing. Those remain part of Gate 4 and the release smoke-test process.
 
+## Manual Android chart smoke-test plan
+
+Run this plan on an emulator and at least one physical Android device before a release candidate. Record device model, Android version, app commit, tester, date, and pass/fail notes. Do not mark a check complete based only on source inspection.
+
+| Scenario | Manual action | Expected result |
+|---|---|---|
+| Unavailable feed | Launch with no market provider configured | The workspace reports unavailable data; it does not invent a quote or candle. |
+| Timeframe change | Select each supported timeframe in turn | The selected timeframe is visibly updated; the chart does not mix history from another timeframe. |
+| Chart navigation | Drag horizontally, then use older/newer and jump-to-latest controls | History navigation remains bounded; controls do not crash or select outside the available history. |
+| Zoom | Use plus/minus controls and pinch zoom, then drag | Zoom remains within supported bounds; changing zoom does not cause a sudden horizontal jump. |
+| Reset | Pan and zoom, then activate reset | The viewport returns to its intended latest-history view. |
+| Candle inspection | Tap candles near the plot edges and use previous/next inspection | The selected candle and OHLC details correspond to a visible candle; invalid plot space does not select one. |
+| Historical replay | Start replay, move the cursor, step backward/forward, then exit | Only candles visible at the replay cursor feed replay analysis; exit restores the normal workspace. |
+| Accessibility | Navigate controls with TalkBack and test enlarged system text | Controls have understandable labels and remain reachable without clipped or overlapping content. |
+| Lifecycle | Rotate if supported, background and resume the app | The app remains usable and does not show retained history as a live quote after a disconnect. |
+
+Capture screenshots or a short test record for failures and fix them before signing a release. This plan is pending execution; it is not evidence that device testing has passed.
+
