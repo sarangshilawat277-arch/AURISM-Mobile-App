@@ -71,3 +71,16 @@ This checklist separates implemented prototype capabilities from items that must
 Do not mark AURISM production-ready while any required gate remains unchecked. In particular, a successful debug build does not mean live charts, production authentication, commercial data rights, or a store-ready release are complete.
 
 **Current live-chart status:** not available. The dashboard remains on the unavailable market-data repository until a permitted provider is selected, implemented, tested, and connected.
+
+## Chart interaction regression coverage
+
+The native chart interaction layer has additional automated unit coverage for viewport and gesture calculations:
+
+- Zoom is normalized to a finite supported range before visible-candle calculations.
+- Pan offsets are clamped to the available history and reset deliberately when the user changes the chart timeframe or requests a view reset.
+- Drag accumulation is bounded to useful history, rejects non-finite or invalid gesture values, and is cleared when zoom changes so a remainder measured at the old candle width cannot create a jump.
+- Candle hit-testing rejects invalid coordinates and plot geometry, handles plot-edge taps, and avoids integer overflow when calculating visible index bounds.
+- Empty history and invalid plot widths do not produce chart movement or invalid candle selections.
+
+These tests validate calculation boundaries; they do not replace visual, accessibility, performance, or physical-device testing. Those remain part of Gate 4 and the release smoke-test process.
+
