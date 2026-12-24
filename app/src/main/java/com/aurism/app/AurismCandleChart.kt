@@ -152,7 +152,7 @@ fun AurismCandleChart(
                     dragRemainder += -pan.x
                     val candleShift = (dragRemainder / slotWidth).toInt()
                     if (candleShift != 0) {
-                        panOffset = ChartViewport.clampPanOffset(panOffset + candleShift, candles.size, visibleCount)
+                        panOffset = ChartViewport.panBy(panOffset, candleShift, candles.size, visibleCount)
                         dragRemainder -= candleShift * slotWidth
                     }
                 }
