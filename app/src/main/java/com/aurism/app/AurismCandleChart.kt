@@ -65,10 +65,16 @@ fun AurismCandleChart(
     val effectiveVisibleCandles = (maxVisibleCandles / zoomFactor)
         .toInt().coerceIn(10, 250)
     val maxPanOffset = (candles.size - effectiveVisibleCandles).coerceAtLeast(0)
-    val firstCandleTime = candles.firstOrNull()?.timestampMillis
-    val lastCandleTime = candles.lastOrNull()?.timestampMillis
-    LaunchedEffect(candles.size, firstCandleTime, lastCandleTime, maxVisibleCandles, resetViewKey) {
+
+    // New candles should not unexpectedly reset the user's zoom or chart position.
+    // Only clamp the horizontal offset when the available history or base window changes.
+    LaunchedEffect(candles.size, maxVisibleCandles) {
         panOffset = panOffset.coerceIn(0, maxPanOffset)
+    }
+
+    // A deliberate reset is the only action that returns the chart to its default view.
+    LaunchedEffect(resetViewKey) {
+        panOffset = 0
         dragRemainder = 0f
         zoomFactor = 1f
     }
