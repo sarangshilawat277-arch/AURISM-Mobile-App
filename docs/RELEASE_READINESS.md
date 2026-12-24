@@ -10,7 +10,7 @@ This checklist separates implemented prototype capabilities from items that must
 - [x] Explicit unavailable-feed behavior; no synthetic prices or candles.
 - [x] Authentication screen and provider-neutral repository contract.
 - [x] CI unit-test and debug-APK build workflow.
-- [ ] Live XAUUSD provider adapter connected to the dashboard.
+- [x] XAUS indicative XAU/USD quote and OHLC-preview adapter wired to the dashboard; chart candles remain explicitly unconfirmed and are excluded from ICT analysis.
 - [ ] Production authentication provider connected.
 - [ ] TradingView integration or licensed chart alternative connected.
 - [ ] Signed release build and distribution review.
@@ -70,7 +70,7 @@ This checklist separates implemented prototype capabilities from items that must
 
 Do not mark AURISM production-ready while any required gate remains unchecked. In particular, a successful debug build does not mean live charts, production authentication, commercial data rights, or a store-ready release are complete.
 
-**Current live-chart status:** not available. The dashboard remains on the unavailable market-data repository until a permitted provider is selected, implemented, tested, and connected.
+**Current live-chart status:** XAUS quote and OHLC-preview requests are wired into the dashboard's native chart workspace. This is a preview integration, not a production-verified live chart: XAUS candle timestamp boundaries and provider-confirmed close semantics are not established by the reviewed documentation, so every returned candle remains unconfirmed and is excluded from ICT analysis and 4H aggregation. The 4H feed remains unavailable. Provider rights review, timestamp/boundary verification, full integration tests, and physical-device validation remain open.
 
 ## Verified CI evidence
 
@@ -79,6 +79,14 @@ Do not mark AURISM production-ready while any required gate remains unchecked. I
 - Artifact: `aurism-debug-apk`, 16,025,211 bytes; SHA-256 `187f68e5f57410dd956c315b3495aa6d792a8c75f047f58ff85a2a0b78cfdbc5`.
 - [Run #313 workflow evidence](https://github.com/sarangshilawat277-arch/AURISM-Mobile-App/actions/runs/51541490006).
 - The chart-control update enlarges the remaining small controls to 48dp and keeps the control row horizontally scrollable. This is source/CI evidence only; physical-device reachability and TalkBack review remain pending.
+- This is a successful debug build, not a signed release and not evidence of physical-device testing or production readiness.
+
+## Verified CI evidence
+
+- **Run #375:** completed successfully on 2026-12-24 for commit `c9a5e1b0acdae49d34a36d7d2ae2914afc719a85`.
+- Unit tests, debug APK assembly, artifact upload, and workflow cleanup all passed.
+- Artifact: `aurism-debug-apk`, 18,465,508 bytes; SHA-256 `cf200589ccdb71435830721539cad13692d69e1cb14815e0f0007603d4731ea3`.
+- [Run #375 workflow evidence](https://github.com/sarangshilawat277-arch/AURISM-Mobile-App/actions/runs/51592472764).
 - This is a successful debug build, not a signed release and not evidence of physical-device testing or production readiness.
 
 ## Chart interaction regression coverage
