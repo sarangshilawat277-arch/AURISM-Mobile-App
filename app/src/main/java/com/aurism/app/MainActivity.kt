@@ -176,6 +176,20 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text("Market overview", color = White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF172A42)),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("EDUCATIONAL ANALYSIS ONLY", color = ElectricBlue, fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(
+                            "AURISM explains market structure and ICT concepts. It does not provide financial advice, guarantee outcomes, or place trades. Always verify data and analysis independently.",
+                            color = Muted, fontSize = 12.sp, lineHeight = 18.sp
+                        )
+                    }
+                }
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("XAUUSD  ·  GOLD", color = Muted, fontSize = 12.sp)
