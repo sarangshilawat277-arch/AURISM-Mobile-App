@@ -67,6 +67,26 @@ class ChartViewportTest {
     }
 
     @Test
+    fun candleInspectionNavigationMovesWithinVisibleHistory() {
+        val timestamps = listOf(100L, 200L, 300L)
+        assertEquals(100L, ChartViewport.adjacentCandleTimestamp(timestamps, 200L, -1))
+        assertEquals(300L, ChartViewport.adjacentCandleTimestamp(timestamps, 200L, 1))
+    }
+
+    @Test
+    fun candleInspectionNavigationStopsAtEdgesAndRejectsMissingSelection() {
+        val timestamps = listOf(100L, 200L, 300L)
+        assertEquals(null, ChartViewport.adjacentCandleTimestamp(timestamps, 100L, -1))
+        assertEquals(null, ChartViewport.adjacentCandleTimestamp(timestamps, 300L, 1))
+        assertEquals(null, ChartViewport.adjacentCandleTimestamp(timestamps, 999L, 1))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun candleInspectionNavigationRejectsInvalidDirection() {
+        ChartViewport.adjacentCandleTimestamp(listOf(100L), 100L, 0)
+    }
+
+    @Test
     fun panByMovesTowardOlderAndNewerCandlesWithinBounds() {
         assertEquals(10, ChartViewport.panBy(0, 10, candleCount = 100, visibleCount = 60))
         assertEquals(5, ChartViewport.panBy(10, -5, candleCount = 100, visibleCount = 60))
