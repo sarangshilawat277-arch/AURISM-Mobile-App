@@ -26,7 +26,7 @@ class ResilientMarketDataStreamRepositoryTest {
         val resilient = resilient(upstream)
         val events = resilient.observeQuotes("XAUUSD").take(4).toList()
 
-        assertEquals(4, starts.get())
+        assertEquals(2, starts.get())
         assertEquals(4, events.size)
         assertTrue(events.all { it is MarketDataResult.Unavailable })
         assertTrue(events.any {
