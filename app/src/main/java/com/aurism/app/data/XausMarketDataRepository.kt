@@ -83,9 +83,12 @@ class XausMarketDataRepository : MarketDataRepository {
             ?: return MarketDataResult.Failure("XAUS chart response is missing updated_at")
         val maximumAge = if (mapping.first == "1d") DAILY_MAX_RESPONSE_AGE_MILLIS
             else INTRADAY_MAX_RESPONSE_AGE_MILLIS
-        if (responseTime > nowMillis + ALLOWED_FUTURE_SKEW_MILLIS ||
+        val timestampInvalidOrStale = if (responseTime > nowMillis) {
+            responseTime - nowMillis > ALLOWED_FUTURE_SKEW_MILLIS
+        } else {
             nowMillis - responseTime > maximumAge
-        ) {
+        }
+        if (timestampInvalidOrStale) {
             return MarketDataResult.Unavailable("XAUS chart response is stale or has an invalid timestamp")
         }
 

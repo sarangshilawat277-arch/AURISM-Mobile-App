@@ -54,6 +54,42 @@ class XausMarketDataRepositoryTest {
     }
 
     @Test
+    fun rejectsStaleChartResponse() {
+        val now = Instant.parse("2026-12-24T12:00:00Z").toEpochMilli()
+        val stalePayload = JSONObject()
+            .put("updated_at", "2026-12-24T11:54:59Z")
+            .put("data_state", JSONObject().put("status", "fresh"))
+            .put("points", JSONArray().put(
+                JSONObject().put("t", 1_798_117_500L).put("o", 4300.0)
+                    .put("h", 4305.0).put("l", 4298.0).put("c", 4303.0)
+            ))
+
+        val result = XausMarketDataRepository().parseChart(
+            stalePayload, CandleRequest("XAUUSD", "15m", 50), now
+        )
+
+        assertTrue(result is MarketDataResult.Unavailable)
+    }
+
+    @Test
+    fun rejectsChartResponseTooFarInFuture() {
+        val now = Instant.parse("2026-12-24T12:00:00Z").toEpochMilli()
+        val futurePayload = JSONObject()
+            .put("updated_at", "2026-12-24T12:00:06Z")
+            .put("data_state", JSONObject().put("status", "fresh"))
+            .put("points", JSONArray().put(
+                JSONObject().put("t", 1_798_117_500L).put("o", 4300.0)
+                    .put("h", 4305.0).put("l", 4298.0).put("c", 4303.0)
+            ))
+
+        val result = XausMarketDataRepository().parseChart(
+            futurePayload, CandleRequest("XAUUSD", "15m", 50), now
+        )
+
+        assertTrue(result is MarketDataResult.Unavailable)
+    }
+
+    @Test
     fun rejectsOutOfOrderProviderPointsInsteadOfReorderingThem() {
         val now = Instant.parse("2026-12-24T12:00:00Z").toEpochMilli()
         val earlier = Instant.parse("2026-12-24T11:30:00Z").epochSecond
