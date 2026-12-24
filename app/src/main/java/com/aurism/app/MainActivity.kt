@@ -302,15 +302,23 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                                                     .format(java.util.Date(replay!!.currentCandle.timestampMillis)),
                                             color = White, fontSize = 12.sp
                                         )
-                                        Slider(
-                                            value = replay!!.currentIndex.toFloat(),
-                                            onValueChange = { position ->
-                                                replay = replay?.seekToIndex(position.toInt())
-                                            },
-                                            valueRange = 0f..(replay!!.totalCandles - 1).coerceAtLeast(0).toFloat(),
-                                            steps = (replay!!.totalCandles - 2).coerceAtLeast(0),
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
+                                        if (replay!!.totalCandles > 1) {
+                                            Slider(
+                                                value = replay!!.currentIndex.toFloat(),
+                                                onValueChange = { position ->
+                                                    replay = replay?.seekToIndex(position.toInt())
+                                                },
+                                                valueRange = 0f..(replay!!.totalCandles - 1).toFloat(),
+                                                steps = replay!!.totalCandles - 2,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        } else {
+                                            Text(
+                                                "Only one closed candle is available in this replay.",
+                                                color = Muted,
+                                                fontSize = 10.sp
+                                            )
+                                        }
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             OutlinedButton(onClick = { replay = replay?.stepBack() },
                                                 enabled = replay?.isAtStart == false,
