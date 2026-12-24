@@ -23,6 +23,13 @@ internal object ChartViewport {
             .toInt().coerceIn(MIN_VISIBLE_CANDLES, MAX_VISIBLE_CANDLES)
     }
 
+    /** Returns a usable horizontal candle slot width for the chart's plot area. */
+    fun slotWidthForPlot(plotWidth: Float, visibleCount: Int): Float? {
+        if (!plotWidth.isFinite() || plotWidth <= 0f || visibleCount <= 0) return null
+        val slotWidth = plotWidth / visibleCount
+        return slotWidth.takeIf { it.isFinite() && it > 0f }
+    }
+
     fun maxPanOffset(candleCount: Int, visibleCount: Int): Int {
         require(candleCount >= 0) { "Candle count cannot be negative" }
         require(visibleCount in MIN_VISIBLE_CANDLES..MAX_VISIBLE_CANDLES) {
