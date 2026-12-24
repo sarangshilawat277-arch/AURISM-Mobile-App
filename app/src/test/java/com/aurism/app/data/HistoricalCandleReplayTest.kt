@@ -5,6 +5,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import com.aurism.app.IctAnalysisEngine
+import com.aurism.app.IctAnalysisSnapshot
+import com.aurism.app.AnalysisAvailability
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class HistoricalCandleReplayTest {
@@ -78,6 +82,48 @@ class HistoricalCandleReplayTest {
         } catch (expected: IllegalArgumentException) {
             assertTrue(expected.message!!.contains("closed candles only"))
         }
+    }
+
+    @Test
+    fun analysisReceivesOnlyCandlesVisibleAtReplayCursor() = runBlocking {
+        val replay = HistoricalCandleReplay.from(history()).stepForward()
+        var received: List<Candle>? = null
+        val engine = object : IctAnalysisEngine {
+            override suspend fun analyse(
+                symbol: String,
+                timeframe: String,
+                candles: List<Candle>
+            ): MarketDataResult<IctAnalysisSnapshot> {
+                received = candles
+                return MarketDataResult.Success(
+                    IctAnalysisSnapshot(
+                        symbol = symbol,
+                        timeframe = timeframe,
+                        availability = AnalysisAvailability.INSUFFICIENT_DATA,
+                        structureEvents = emptyList(),
+                        liquidityReferences = emptyList(),
+                        evaluatedAtEpochMillis = candles.last().timestampMillis
+                    )
+                )
+            }
+        }
+
+        replay.analyseCurrent("XAUUSD", "1m", engine)
+
+        assertEquals(history().take(2), received)
+        assertEquals(2, received!!.size)
+        assertTrue(received!!.all { it.isClosed })
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun analysisRejectsBlankSymbol() = runBlocking {
+        HistoricalCandleReplay.from(history()).analyseCurrent(" ", "1m", object : IctAnalysisEngine {
+            override suspend fun analyse(
+                symbol: String,
+                timeframe: String,
+                candles: List<Candle>
+            ): MarketDataResult<IctAnalysisSnapshot> = error("Engine must not be called")
+        })
     }
 
     @Test(expected = IllegalArgumentException::class)

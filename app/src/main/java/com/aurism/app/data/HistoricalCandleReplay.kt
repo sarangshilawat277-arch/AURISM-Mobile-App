@@ -1,5 +1,8 @@
 package com.aurism.app.data
 
+import com.aurism.app.IctAnalysisEngine
+import com.aurism.app.IctAnalysisSnapshot
+
 /**
  * Immutable, deterministic replay cursor over provider-confirmed closed candles.
  *
@@ -25,6 +28,21 @@ class HistoricalCandleReplay private constructor(
 
     val totalCandles: Int
         get() = history.size
+
+    /**
+     * Runs the configured educational ICT engine against the replay window only.
+     * The caller supplies a clock/freshness policy suitable for historical review;
+     * no candle after [currentCandle] is passed to the engine.
+     */
+    suspend fun analyseCurrent(
+        symbol: String,
+        timeframe: String,
+        engine: IctAnalysisEngine
+    ): MarketDataResult<IctAnalysisSnapshot> {
+        require(symbol.isNotBlank()) { "Symbol is required" }
+        require(timeframe.isNotBlank()) { "Timeframe is required" }
+        return engine.analyse(symbol, timeframe, visibleCandles)
+    }
 
     fun stepForward(): HistoricalCandleReplay =
         if (isAtEnd) this else HistoricalCandleReplay(history, currentIndex + 1)
