@@ -64,6 +64,18 @@ internal object ChartViewport {
         return candleIndexAtX(x, plotLeft, plotRight, visibleStartIndex, visibleCount, candleCount)
     }
 
+    /** Returns the adjacent visible candle timestamp, or null for a missing selection/boundary. */
+    fun adjacentCandleTimestamp(
+        timestamps: List<Long>,
+        selectedTimestampMillis: Long,
+        direction: Int
+    ): Long? {
+        require(direction == -1 || direction == 1) { "Direction must be -1 or 1" }
+        val selectedIndex = timestamps.indexOf(selectedTimestampMillis)
+        if (selectedIndex < 0) return null
+        return timestamps.getOrNull(selectedIndex + direction)
+    }
+
     /** Moves through available history without integer overflow. Positive deltas show older candles. */
     fun panBy(offset: Int, delta: Int, candleCount: Int, visibleCount: Int): Int {
         val maximum = maxPanOffset(candleCount, visibleCount)
