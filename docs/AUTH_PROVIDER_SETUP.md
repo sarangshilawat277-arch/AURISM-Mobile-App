@@ -10,7 +10,7 @@ AURISM currently contains provider-neutral authentication contracts and a valida
 4. Enable **Email/Password** in Firebase Authentication > Sign-in method.
 5. Enable **Google** in the same section and configure the OAuth consent / branding details required by Google.
 6. Add the app's signing-certificate SHA-1 and SHA-256 fingerprints in Firebase project settings. Debug and release signing certificates are different; configure each that will be used.
-7. Follow the current Firebase Android setup instructions to add the Google Services Gradle plugin and Firebase Authentication dependency. Keep plugin and library versions aligned with the project's Gradle setup.
+7. The Firebase Authentication SDK dependency has been added using Firebase Android BoM 35.3.0. The Google Services Gradle plugin and `google-services.json` are intentionally not enabled yet: they must match the app owner's verified Firebase project and Android package registration. Add them only after the owner/guardian completes the project setup and confirms the configuration.
 
 ## Security and release requirements
 
@@ -26,7 +26,7 @@ AURISM currently contains provider-neutral authentication contracts and a valida
 
 ## AURISM implementation boundary
 
-The current `AuthRepository` interface is the integration boundary:
+The current `AuthRepository` interface is the integration boundary. The Firebase Auth SDK dependency is present, but no Firebase project is configured and no Firebase-backed repository is enabled yet:
 - `signInWithEmail(email, password)`
 - `createAccountWithEmail(email, password)`
 - `signInWithGoogle(idToken)`
