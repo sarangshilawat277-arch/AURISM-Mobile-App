@@ -185,7 +185,7 @@ fun AURISMDashboard(
     }
     LaunchedEffect(selectedTimeframe) {
         while (true) {
-            delay(60_000L)
+            delay(30_000L)
             refreshWorkspace(selectedTimeframe)
         }
     }
