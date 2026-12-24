@@ -60,6 +60,21 @@ class FirebaseAuthRepository private constructor(
         return execute { firebaseAuth.signInWithCredential(credential) }
     }
 
+    override suspend fun sendPasswordResetEmail(email: String): AuthOperationResult {
+        if (email.isBlank()) {
+            return AuthOperationResult.Failure("Enter your email address.")
+        }
+        return try {
+            firebaseAuth.sendPasswordResetEmail(email.trim()).awaitCompletion()
+            // Keep the response generic so the UI does not reveal whether an account exists.
+            AuthOperationResult.Success
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            AuthOperationResult.Failure("Password reset is unavailable right now. Check the email address and try again.")
+        }
+    }
+
     fun currentUser(): AuthUser? = firebaseAuth.currentUser?.toAuthUser()
 
     fun addAuthStateListener(onChanged: (AuthUser?) -> Unit): AuthStateListener {
@@ -115,6 +130,20 @@ private suspend fun <T> Task<T>.awaitResult(): T =
             } else {
                 continuation.resumeWith(
                     Result.failure(task.exception ?: IllegalStateException("Authentication failed"))
+                )
+            }
+        }
+    }
+
+private suspend fun Task<*>.awaitCompletion(): Unit =
+    suspendCancellableCoroutine { continuation ->
+        addOnCompleteListener { task ->
+            if (!continuation.isActive) return@addOnCompleteListener
+            if (task.isSuccessful) {
+                continuation.resume(Unit)
+            } else {
+                continuation.resumeWith(
+                    Result.failure(task.exception ?: IllegalStateException("Password reset failed"))
                 )
             }
         }
