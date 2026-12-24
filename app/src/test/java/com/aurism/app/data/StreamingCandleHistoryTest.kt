@@ -1,0 +1,59 @@
+package com.aurism.app.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class StreamingCandleHistoryTest {
+    @Test
+    fun accumulatesCompletedCandlesAndKeepsLatestFormingCandle() {
+        val history = StreamingCandleHistory(maxCandles = 3)
+        val first = history.accept(state(completed = emptyList(), forming = candle(0, false)))
+        assertEquals(1, first.chartCandles.size)
+        assertFalse(first.chartCandles.single().isClosed)
+
+        val second = history.accept(state(completed = listOf(candle(0, true)), forming = candle(60_000, false)))
+        assertEquals(listOf(0L, 60_000L), second.chartCandles.map { it.timestampMillis })
+        assertTrue(second.closedCandles.single().isClosed)
+        assertFalse(second.formingCandle!!.isClosed)
+    }
+
+    @Test
+    fun boundsHistoryWithoutDroppingCurrentCandle() {
+        val history = StreamingCandleHistory(maxCandles = 2)
+        history.accept(state(listOf(candle(0, true)), candle(60_000, false)))
+        val result = history.accept(state(listOf(candle(60_000, true)), candle(120_000, false)))
+        assertEquals(listOf(0L, 60_000L, 120_000L), result.chartCandles.map { it.timestampMillis })
+
+        val trimmed = history.accept(state(listOf(candle(120_000, true)), candle(180_000, false)))
+        assertEquals(listOf(60_000L, 120_000L, 180_000L), trimmed.chartCandles.map { it.timestampMillis })
+    }
+
+    @Test
+    fun disconnectRetainsLastVerifiedCandlesAndFormingCandle() {
+        val history = StreamingCandleHistory()
+        history.accept(state(listOf(candle(0, true)), candle(60_000, false)))
+        val disconnected = history.accept(
+            StreamingCandlePipelineState(MarketQuoteStreamStatus.UNAVAILABLE, message = "stream ended")
+        )
+        assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, disconnected.status)
+        assertEquals(2, disconnected.chartCandles.size)
+        assertEquals("stream ended", disconnected.message)
+    }
+
+    @Test
+    fun rejectsInconsistentCandleStateWithoutChangingHistory() {
+        val history = StreamingCandleHistory()
+        history.accept(state(listOf(candle(0, true)), candle(60_000, false)))
+        val invalid = history.accept(state(listOf(candle(120_000, false)), candle(180_000, false)))
+        assertEquals(MarketQuoteStreamStatus.INVALID, invalid.status)
+        assertEquals(listOf(0L, 60_000L), invalid.chartCandles.map { it.timestampMillis })
+    }
+
+    private fun state(completed: List<Candle>, forming: Candle?) =
+        StreamingCandlePipelineState(MarketQuoteStreamStatus.CONNECTED, completed, forming, "test")
+
+    private fun candle(timestamp: Long, closed: Boolean) =
+        Candle(timestamp, 2000.0, 2001.0, 1999.0, 2000.5, isClosed = closed)
+}
