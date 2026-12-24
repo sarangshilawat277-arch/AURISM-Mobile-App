@@ -291,12 +291,41 @@ fun AurismCandleChart(
             }
         }
 
-        // Explicit zoom controls complement pinch gestures and remain accessible.
+        // Accessible history controls complement drag-to-pan and pinch/zoom gestures.
         Row(
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 0.dp),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val panStep = (effectiveVisibleCandles / 4).coerceAtLeast(1)
+            Surface(
+                modifier = Modifier.size(28.dp)
+                    .clickable(enabled = panOffset < maxPanOffset, role = Role.Button) {
+                        panOffset = ChartViewport.panBy(panOffset, panStep, candles.size, effectiveVisibleCandles)
+                        dragRemainder = 0f
+                    }
+                    .semantics { contentDescription = "Show older candles" },
+                color = ChartGrid,
+                shape = RoundedCornerShape(7.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("‹", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Surface(
+                modifier = Modifier.size(28.dp)
+                    .clickable(enabled = panOffset > 0, role = Role.Button) {
+                        panOffset = ChartViewport.panBy(panOffset, -panStep, candles.size, effectiveVisibleCandles)
+                        dragRemainder = 0f
+                    }
+                    .semantics { contentDescription = "Show newer candles" },
+                color = ChartGrid,
+                shape = RoundedCornerShape(7.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("›", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+            }
             Surface(
                 modifier = Modifier.size(28.dp)
                     .clickable(role = Role.Button) {
