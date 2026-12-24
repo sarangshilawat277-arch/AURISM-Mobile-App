@@ -98,6 +98,7 @@ internal object ChartViewport {
         if (!currentRemainder.isFinite() || !deltaPx.isFinite() ||
             !slotWidth.isFinite() || slotWidth <= 0f
         ) return 0f
+        if (candleCount == 0) return 0f
         val maxUsefulDrag = slotWidth * candleCount.coerceAtMost(MAX_VISIBLE_CANDLES).coerceAtLeast(1)
         if (!maxUsefulDrag.isFinite()) return 0f
         val accumulated = currentRemainder - deltaPx
