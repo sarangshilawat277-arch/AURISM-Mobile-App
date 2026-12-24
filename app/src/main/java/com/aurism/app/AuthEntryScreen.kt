@@ -56,6 +56,7 @@ fun AURISMRoot() {
     var authenticatedUser by remember(authRepository) { mutableStateOf(authRepository?.currentUser()) }
     var demoMode by remember { mutableStateOf(false) }
     var authStatusMessage by remember { mutableStateOf<String?>(null) }
+    var isSigningOut by remember { mutableStateOf(false) }
 
     DisposableEffect(authRepository) {
         if (authRepository == null) {
@@ -71,9 +72,11 @@ fun AURISMRoot() {
         AURISMDashboard(
             isAuthenticated = authenticatedUser != null,
             authStatusMessage = authStatusMessage,
+            isSigningOut = isSigningOut,
             onExitDemo = {
                 if (authenticatedUser != null && authRepository != null) {
-                    scope.launch {
+                    if (!isSigningOut) scope.launch {
+                        isSigningOut = true
                         try {
                             authRepository.signOut()
                             authStatusMessage = null
@@ -81,6 +84,8 @@ fun AURISMRoot() {
                             throw cancelled
                         } catch (_: Exception) {
                             authStatusMessage = "Sign-out is unavailable right now. Please try again."
+                        } finally {
+                            isSigningOut = false
                         }
                     }
                 } else {
