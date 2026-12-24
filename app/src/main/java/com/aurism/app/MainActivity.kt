@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import com.aurism.app.data.Candle
 import com.aurism.app.data.HistoricalCandleReplay
@@ -24,6 +25,9 @@ import com.aurism.app.data.MultiTimeframeWorkspaceLoader
 import com.aurism.app.data.MultiTimeframeWorkspaceState
 import com.aurism.app.data.RetryingMarketDataRepository
 import com.aurism.app.data.XausMarketDataRepository
+import com.aurism.app.data.PollingMarketDataStreamRepository
+import com.aurism.app.data.StreamingMarketWorkspace
+import com.aurism.app.data.MarketQuoteStreamStatus
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -70,11 +74,12 @@ fun AURISMDashboard(
     val uriHandler = LocalUriHandler.current
     var chartHealth by remember { mutableStateOf(FeedConnectionStatus.UNAVAILABLE) }
     var candles by remember { mutableStateOf<List<Candle>>(emptyList()) }
+    var streamingPreviewCandles by remember { mutableStateOf<List<Candle>>(emptyList()) }
     var analysisSnapshot by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
     var replay by remember { mutableStateOf<HistoricalCandleReplay?>(null) }
     var replayAnalysis by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
-    val chartCandles = replay?.visibleCandles ?: candles
-    val chartAnalysis = if (replay != null) replayAnalysis else analysisSnapshot
+    val chartCandles = replay?.visibleCandles ?: streamingPreviewCandles.ifEmpty { candles }
+    val chartAnalysis = if (replay != null) replayAnalysis else if (streamingPreviewCandles.isNotEmpty()) null else analysisSnapshot
     var refreshRequestId by remember { mutableStateOf(0) }
     var isRefreshing by remember { mutableStateOf(false) }
     var multiTimeframeState by remember { mutableStateOf(MultiTimeframeWorkspaceState("XAUUSD", emptyMap())) }
@@ -88,8 +93,8 @@ fun AURISMDashboard(
         }
     }
     val scope = rememberCoroutineScope()
+    val xausRepository = remember { XausMarketDataRepository() }
     val workspaceLoader = remember {
-        val xausRepository = XausMarketDataRepository()
         MarketWorkspaceLoader(
             repository = RetryingMarketDataRepository(
                 FourHourAggregatingMarketDataRepository(
@@ -103,6 +108,41 @@ fun AURISMDashboard(
         )
     }
     val multiTimeframeLoader = remember { MultiTimeframeWorkspaceLoader(workspaceLoader) }
+    val streamingWorkspace = remember { StreamingMarketWorkspace() }
+    LaunchedEffect(selectedTimeframe, xausRepository) {
+        streamingPreviewCandles = emptyList()
+        streamingWorkspace.reset()
+        streamingWorkspace.observe(
+            repository = PollingMarketDataStreamRepository(xausRepository, 30_000L),
+            symbol = "XAUUSD",
+            timeframe = selectedTimeframe
+        ).collect { snapshot ->
+            streamingPreviewCandles = snapshot.chartCandles.map { it.copy(isClosed = false) }
+            when (snapshot.status) {
+                MarketQuoteStreamStatus.CONNECTED -> {
+                    quoteHealth = FeedConnectionStatus.CONNECTED
+                    chartHealth = FeedConnectionStatus.UNVERIFIED
+                }
+                MarketQuoteStreamStatus.STALE -> {
+                    quoteHealth = FeedConnectionStatus.STALE
+                    chartHealth = FeedConnectionStatus.UNVERIFIED
+                }
+                MarketQuoteStreamStatus.UNAVAILABLE -> {
+                    quoteHealth = FeedConnectionStatus.UNAVAILABLE
+                    chartHealth = if (streamingPreviewCandles.isEmpty()) FeedConnectionStatus.UNAVAILABLE else FeedConnectionStatus.UNVERIFIED
+                }
+                MarketQuoteStreamStatus.ERROR -> {
+                    quoteHealth = FeedConnectionStatus.ERROR
+                    chartHealth = if (streamingPreviewCandles.isEmpty()) FeedConnectionStatus.ERROR else FeedConnectionStatus.UNVERIFIED
+                }
+                MarketQuoteStreamStatus.INVALID -> {
+                    quoteHealth = FeedConnectionStatus.INVALID
+                    chartHealth = FeedConnectionStatus.UNVERIFIED
+                }
+            }
+            refreshMessage = snapshot.message + " · 30s indicative snapshots · visual preview only"
+        }
+    }
     val refreshWorkspace: (String) -> Unit = { timeframe ->
         // Never leave another timeframe's candles visible while the new one loads.
         val cachedWorkspace = multiTimeframeState.workspaceFor(timeframe)
@@ -292,7 +332,7 @@ fun AURISMDashboard(
                             chartHealth == FeedConnectionStatus.CONNECTED ->
                                 "Chart connected · quote unavailable"
                             quoteHealth == FeedConnectionStatus.CONNECTED && chartHealth == FeedConnectionStatus.UNVERIFIED ->
-                                "Quote connected · OHLC preview available"
+                                "Quote connected · snapshot preview available"
                             quoteHealth == FeedConnectionStatus.CONNECTED ->
                                 "Quote connected · chart unavailable"
                             else -> "Market feed not connected"
@@ -310,7 +350,7 @@ fun AURISMDashboard(
                         }
                         Text(
                             if (quoteHealth == FeedConnectionStatus.CONNECTED)
-                                "Indicative mid-market reference price · not a broker quote. XAUS OHLC previews are displayed separately; unconfirmed candles are excluded from ICT analysis."
+                                "Indicative mid-market reference price · not a broker quote. Snapshot-derived preview candles are separate from provider OHLC and excluded from ICT analysis."
                             else
                                 "Waiting for a fresh XAUS reference update. Stale and unavailable values are not presented as live.",
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
@@ -346,7 +386,7 @@ fun AURISMDashboard(
                         Text("AURISM chart",
                             color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "Native AURISM candlestick chart · XAUS OHLC preview; close status is unconfirmed.",
+                            "Native AURISM chart · 30s XAUS indicative snapshots aggregated for visual preview only.",
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
                         )
                             if (replay == null) {
@@ -453,7 +493,7 @@ fun AURISMDashboard(
                                 Text("Reset chart view", color = ElectricBlue, fontSize = 11.sp)
                             }
                             Text(
-                                "XAUS OHLC preview · unconfirmed candles are not used for ICT calculations.",
+                                "30s indicative quote snapshots · preview candles are not provider OHLC and are excluded from ICT analysis.",
                                 color = Muted,
                                 fontSize = 11.sp,
                                 textAlign = TextAlign.Center
