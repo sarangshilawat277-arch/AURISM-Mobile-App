@@ -27,6 +27,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -227,7 +231,8 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                         Surface(
                             color = if (selected) ElectricBlue else Panel,
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).clickable { chartMode = mode }
+                            modifier = Modifier.weight(1f).clickable(role = Role.RadioButton) { chartMode = mode }
+                                .semantics { selected = selected; role = Role.RadioButton }
                         ) {
                             Text(mode, color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(vertical = 12.dp), textAlign = TextAlign.Center)
@@ -261,7 +266,8 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                                     Surface(
                                         color = if (selected) ElectricBlue else Navy,
                                         shape = RoundedCornerShape(8.dp),
-                                        modifier = Modifier.weight(1f).clickable { selectedCandleCount = count }
+                                        modifier = Modifier.weight(1f).clickable(role = Role.RadioButton) { selectedCandleCount = count }
+                                            .semantics { selected = selected; role = Role.RadioButton }
                                     ) {
                                         Text(
                                             "$count",
@@ -301,7 +307,8 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                     timeframes.forEach { timeframe ->
                         val selected = selectedTimeframe == timeframe
                         Surface(color = if (selected) ElectricBlue else Panel, shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f).clickable { selectedTimeframe = timeframe; refreshWorkspace(timeframe) }) {
+                            modifier = Modifier.weight(1f).clickable(role = Role.RadioButton) { selectedTimeframe = timeframe; refreshWorkspace(timeframe) }
+                                .semantics { selected = selected; role = Role.RadioButton }) {
                             Text(timeframe, color = White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(vertical = 11.dp), textAlign = TextAlign.Center)
                         }
