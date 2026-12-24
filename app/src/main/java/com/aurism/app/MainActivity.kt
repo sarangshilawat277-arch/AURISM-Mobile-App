@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun AURISMDashboard(
-    onExitDemo: () -> Unit = {},
+    onExitWorkspace: () -> Unit = {},
     isAuthenticated: Boolean = false,
     authStatusMessage: String? = null,
     isSigningOut: Boolean = false
@@ -195,7 +195,7 @@ fun AURISMDashboard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         TextButton(
-                            onClick = onExitDemo,
+                            onClick = onExitWorkspace,
                             enabled = !isSigningOut,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
@@ -203,7 +203,7 @@ fun AURISMDashboard(
                                 when {
                                     isSigningOut -> "Signing out…"
                                     isAuthenticated -> "Sign out"
-                                    else -> "Exit demo"
+                                    else -> "Exit workspace"
                                 },
                                 color = Muted,
                                 fontSize = 11.sp
