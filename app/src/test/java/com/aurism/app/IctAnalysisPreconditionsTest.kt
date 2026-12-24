@@ -135,4 +135,67 @@ class IctAnalysisPreconditionsTest {
         assertTrue(result.notes.single().contains("still forming"))
     }
 
+
+    @Test
+    fun candleClosingExactlyAtEvaluationTimeIsAccepted() {
+        val series = candles()
+        val latestTimestamp = series.last().timestampMillis
+        val result = IctAnalysisPreconditions.evaluate(
+            symbol = "XAUUSD",
+            timeframe = "15m",
+            candles = series,
+            nowEpochMillis = latestTimestamp,
+            maximumDataAgeMillis = 300_000L
+        )
+
+        assertEquals(AnalysisAvailability.READY, result.availability)
+        assertTrue(result.canAnalyse)
+    }
+
+    @Test
+    fun invalidEvaluationTimestampIsRejected() {
+        val result = IctAnalysisPreconditions.evaluate(
+            symbol = "XAUUSD",
+            timeframe = "15m",
+            candles = candles(),
+            nowEpochMillis = 0L,
+            maximumDataAgeMillis = 300_000L
+        )
+
+        assertEquals(AnalysisAvailability.INSUFFICIENT_DATA, result.availability)
+        assertFalse(result.canAnalyse)
+        assertTrue(result.notes.any { it.contains("Evaluation time is invalid") })
+    }
+
+    @Test
+    fun invalidFreshnessLimitIsRejected() {
+        val result = IctAnalysisPreconditions.evaluate(
+            symbol = "XAUUSD",
+            timeframe = "15m",
+            candles = candles(),
+            nowEpochMillis = 3_000_000L,
+            maximumDataAgeMillis = 0L
+        )
+
+        assertEquals(AnalysisAvailability.INSUFFICIENT_DATA, result.availability)
+        assertFalse(result.canAnalyse)
+        assertTrue(result.notes.any { it.contains("Maximum data age must be positive") })
+    }
+
+    @Test
+    fun invalidMinimumCandleRequirementIsRejected() {
+        val result = IctAnalysisPreconditions.evaluate(
+            symbol = "XAUUSD",
+            timeframe = "15m",
+            candles = candles(),
+            nowEpochMillis = 3_000_000L,
+            maximumDataAgeMillis = 300_000L,
+            minimumCandles = 0
+        )
+
+        assertEquals(AnalysisAvailability.INSUFFICIENT_DATA, result.availability)
+        assertFalse(result.canAnalyse)
+        assertTrue(result.notes.any { it.contains("Minimum candle count must be positive") })
+    }
+
 }
