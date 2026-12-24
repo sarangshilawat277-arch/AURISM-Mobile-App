@@ -62,7 +62,12 @@ This is a preliminary documentation review, not legal approval. No provider belo
 | Goldprice.dev | Public free-plan material describes 15-minute-delayed spot prices and daily history only, with a visible attribution link for commercial use. | Does not meet AURISM's intraday 1m–4H candle requirement; not a full chart-feed solution. Verify the current provider terms before any use. |
 | SiftingIO | Public commodity API material describes its free tier as evaluation/internal non-commercial use; customer-facing display is associated with eligible paid plans and licensing terms. | Free tier is not established as permission for public app display. Do not connect it on that basis. |
 
-### Screening conclusion
+#### Additional official-source check (2026-12-24)
+
+- Twelve Data's current commodities page says real-time and historical commodity market data is available on Grow and above; its individual Basic tier does not include commodity market data. Its individual pricing page says individual plans are for personal/internal use and app-user/public display requires a business plan. Its terms restrict external display/redistribution unless the tier, add-on, or written agreement expressly permits it. See https://twelvedata.com/commodities, https://twelvedata.com/pricing, and https://twelvedata.com/terms.
+- MetalCharts public API documentation advertises a free allowance of 200 requests/month and a public-display attribution requirement, and a no-key live gold-price endpoint. The reviewed documentation does not establish intraday OHLC history/streaming for all six required intervals or a sufficiently clear XAUUSD instrument mapping. Treat it as a possible quote-only research lead, not an eligible chart-feed provider, until those capabilities are documented.
+
+## Screening conclusion
 
 No reviewed free tier is currently confirmed to satisfy both (a) the required XAUUSD intraday candle coverage and (b) permission to display the feed to AURISM app users. Therefore the provider-neutral repository remains in its explicit unavailable state. This is intentional and safer than embedding a free personal-use key or presenting delayed/daily-only prices as a live intraday feed.
 
