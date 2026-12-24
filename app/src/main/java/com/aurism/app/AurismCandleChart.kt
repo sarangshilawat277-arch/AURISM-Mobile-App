@@ -86,7 +86,9 @@ fun AurismCandleChart(
         "Candlestick chart for ${chartTimeframe.ifBlank { "selected timeframe" }}. " +
             "${visibleCandles.size} candles visible. High ${formatPrice(maxPrice)}. " +
             "Low ${formatPrice(minPrice)}. Latest close ${formatPrice(latestClose)}. " +
-            "$overlayCount verified ICT reference overlays. Drag to pan; pinch or use zoom controls to zoom."
+            "$overlayCount verified ICT reference overlays. " +
+            (if (visibleCandles.lastOrNull()?.isClosed == false) "Latest candle is forming. " else "Latest candle is closed. ") +
+            "Drag to pan; pinch or use zoom controls to zoom."
     }
 
     Box(
@@ -263,6 +265,13 @@ fun AurismCandleChart(
                 Column(horizontalAlignment = Alignment.End) {
                     Text("LAST CLOSE", color = ChartText, fontSize = 9.sp)
                     Text(formatPrice(latestClose), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    val latestCandleIsForming = visibleCandles.lastOrNull()?.isClosed == false
+                    Text(
+                        if (latestCandleIsForming) "FORMING CANDLE" else "CLOSED CANDLE",
+                        color = if (latestCandleIsForming) Color(0xFFFFB547) else ChartText,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
             Row(
