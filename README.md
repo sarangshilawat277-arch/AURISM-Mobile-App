@@ -29,7 +29,7 @@ The repository contains a native Android application foundation and a Jetpack Co
 - GitHub Actions workflow for unit tests and debug APK assembly
 - Guest workspace access is available without labelling the app as a demo; no sample or synthetic market prices are shown
 - No live XAUUSD data provider is connected yet
-- TradingView integration is not connected yet
+- TradingView Lightweight Charts Android wrapper is the selected open-source chart-library candidate; integration and attribution work remain pending
 - No order placement or automated trade execution
 
 ## Build
