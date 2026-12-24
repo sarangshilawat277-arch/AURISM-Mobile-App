@@ -18,6 +18,49 @@ class XausMarketDataRepositoryTest {
     }
 
     @Test
+    fun parsesFreshIndicativeSpotQuote() {
+        val now = Instant.parse("2026-12-24T12:00:00Z").toEpochMilli()
+        val payload = JSONObject()
+            .put("spot_usd_oz", 4303.25)
+            .put("price_as_of", "2026-12-24T11:59:45Z")
+            .put("updated_at", "2026-12-24T12:00:00Z")
+            .put("data_state", JSONObject().put("status", "fresh"))
+
+        val result = XausMarketDataRepository().parseSpot(payload, now)
+
+        assertTrue(result is MarketDataResult.Success)
+        assertEquals(4303.25, (result as MarketDataResult.Success).value.last!!, 0.0)
+    }
+
+    @Test
+    fun rejectsStaleSpotResponseTimestamp() {
+        val now = Instant.parse("2026-12-24T12:00:00Z").toEpochMilli()
+        val payload = JSONObject()
+            .put("spot_usd_oz", 4303.25)
+            .put("price_as_of", "2026-12-24T11:59:45Z")
+            .put("updated_at", "2026-12-24T11:57:59Z")
+            .put("data_state", JSONObject().put("status", "fresh"))
+
+        val result = XausMarketDataRepository().parseSpot(payload, now)
+
+        assertTrue(result is MarketDataResult.Unavailable)
+    }
+
+    @Test
+    fun rejectsSpotTimestampTooFarInFuture() {
+        val now = Instant.parse("2026-12-24T12:00:00Z").toEpochMilli()
+        val payload = JSONObject()
+            .put("spot_usd_oz", 4303.25)
+            .put("price_as_of", "2026-12-24T12:00:06Z")
+            .put("updated_at", "2026-12-24T12:00:00Z")
+            .put("data_state", JSONObject().put("status", "fresh"))
+
+        val result = XausMarketDataRepository().parseSpot(payload, now)
+
+        assertTrue(result is MarketDataResult.Unavailable)
+    }
+
+    @Test
     fun parsesGenuineProviderOhlcAsUnconfirmedPreview() {
         val now = Instant.parse("2026-12-24T12:00:00Z").toEpochMilli()
         val pointTime = Instant.parse("2026-12-24T11:45:00Z").epochSecond

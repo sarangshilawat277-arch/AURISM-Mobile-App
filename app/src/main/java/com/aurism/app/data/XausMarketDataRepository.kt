@@ -27,7 +27,7 @@ class XausMarketDataRepository : MarketDataRepository {
         return try {
             withContext(Dispatchers.IO) {
                 val payload = requestJson("https://xaus.com/api/v1/spot?compact=1")
-                parseSpot(payload)
+                parseSpot(payload, System.currentTimeMillis())
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -185,7 +185,7 @@ class XausMarketDataRepository : MarketDataRepository {
         }
     }
 
-    private fun parseSpot(payload: JSONObject): MarketDataResult<MarketQuote> {
+    internal fun parseSpot(payload: JSONObject, nowMillis: Long): MarketDataResult<MarketQuote> {
         val dataState = payload.optJSONObject("data_state")
             ?: return MarketDataResult.Failure("XAUS response is missing data_state")
         val state = dataState.optString("status", "unavailable")
@@ -204,8 +204,10 @@ class XausMarketDataRepository : MarketDataRepository {
 
         val responseTimestamp = parseTimestamp(payload.optString("updated_at"))
             ?: return MarketDataResult.Failure("XAUS response is missing a valid updated_at timestamp")
-        if (System.currentTimeMillis() - responseTimestamp > MAX_RESPONSE_AGE_MILLIS) {
-            return MarketDataResult.Unavailable("XAUS response is too old; waiting for a fresh update")
+        if (!isFreshTimestamp(responseTimestamp, nowMillis) ||
+            !isFreshTimestamp(priceTimestamp, nowMillis)
+        ) {
+            return MarketDataResult.Unavailable("XAUS response or quote timestamp is stale or invalid")
         }
 
         return MarketDataResult.Success(
@@ -218,6 +220,15 @@ class XausMarketDataRepository : MarketDataRepository {
                 source = "XAUS indicative reference"
             )
         )
+    }
+
+    private fun isFreshTimestamp(timestampMillis: Long, nowMillis: Long): Boolean {
+        if (nowMillis <= 0L || timestampMillis <= 0L) return false
+        return if (timestampMillis > nowMillis) {
+            timestampMillis - nowMillis <= ALLOWED_FUTURE_SKEW_MILLIS
+        } else {
+            nowMillis - timestampMillis <= MAX_RESPONSE_AGE_MILLIS
+        }
     }
 
     private class XausUnavailableException(message: String) : Exception(message)
