@@ -42,7 +42,7 @@ class StreamingCandlePipelineTest {
         assertEquals(MarketQuoteStreamStatus.INVALID, states[1].status)
         assertEquals(MarketQuoteStreamStatus.UNAVAILABLE, states[2].status)
         assertNull(states[1].completedCandles.firstOrNull())
-        assertEquals(240_000L, states[1].currentCandle?.timestampMillis)
+        assertEquals(300_000L, states[1].currentCandle?.timestampMillis)
     }
 
     @Test
