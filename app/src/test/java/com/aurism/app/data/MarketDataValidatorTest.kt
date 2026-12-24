@@ -27,6 +27,20 @@ class MarketDataValidatorTest {
     }
 
     @Test
+    fun rejectsDuplicateCandleTimestamps() {
+        val candles = listOf(
+            Candle(1_000L, 100.0, 105.0, 98.0, 103.0),
+            Candle(1_000L, 103.0, 108.0, 101.0, 106.0)
+        )
+
+        assertFalse(MarketDataValidator.areCandlesValid(candles))
+        assertTrue(
+            MarketDataValidator.validateCandles(candles)
+                .any { it.contains("not strictly later") }
+        )
+    }
+
+    @Test
     fun rejectsImpossibleOhlcRange() {
         val candle = Candle(
             timestampMillis = 1_000L,
