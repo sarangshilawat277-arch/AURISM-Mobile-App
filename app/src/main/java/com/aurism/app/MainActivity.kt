@@ -181,7 +181,7 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                 ) {
                     Column {
                         Text("AURISM", color = White, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                        Text("ICT DAY TRADING ASSISTANT", color = Muted, fontSize = 10.sp, letterSpacing = 1.4.sp)
+                        Text("ICT MARKET ANALYSIS WORKSPACE", color = Muted, fontSize = 10.sp, letterSpacing = 1.4.sp)
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -258,8 +258,8 @@ fun AURISMDashboard(onExitDemo: () -> Unit = {}) {
                         )
                         Text(refreshMessage, color = ElectricBlue, fontSize = 11.sp)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FeedHealthChip(label = "QUOTE", status = quoteHealth)
-                            FeedHealthChip(label = "CHART", status = chartHealth)
+                            FeedHealthChip(label = "QUOTE", status = quoteHealth, modifier = Modifier.weight(1f))
+                            FeedHealthChip(label = "CHART", status = chartHealth, modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -459,20 +459,35 @@ private fun IctTile(title: String, subtitle: String, status: String) {
 }
 
 @Composable
-private fun FeedHealthChip(label: String, status: FeedConnectionStatus) {
+private fun FeedHealthChip(
+    label: String,
+    status: FeedConnectionStatus,
+    modifier: Modifier = Modifier
+) {
     val statusColor = when (status) {
         FeedConnectionStatus.CONNECTED -> Color(0xFF35C98A)
         FeedConnectionStatus.STALE, FeedConnectionStatus.INVALID -> Color(0xFFFFB547)
         FeedConnectionStatus.UNAVAILABLE, FeedConnectionStatus.ERROR -> Color(0xFFFF6B78)
     }
-    Surface(color = statusColor.copy(alpha = 0.13f), shape = RoundedCornerShape(8.dp)) {
+    val statusLabel = when (status) {
+        FeedConnectionStatus.CONNECTED -> "LIVE"
+        FeedConnectionStatus.STALE -> "STALE"
+        FeedConnectionStatus.INVALID -> "INVALID"
+        FeedConnectionStatus.UNAVAILABLE -> "NO DATA"
+        FeedConnectionStatus.ERROR -> "ERROR"
+    }
+    Surface(
+        color = statusColor.copy(alpha = 0.13f),
+        shape = RoundedCornerShape(8.dp),
+        modifier = modifier.fillMaxWidth()
+    ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(color = statusColor, shape = RoundedCornerShape(50.dp), modifier = Modifier.size(6.dp)) {}
-            Text("$label · $status", color = statusColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text("$label · $statusLabel", color = statusColor, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
