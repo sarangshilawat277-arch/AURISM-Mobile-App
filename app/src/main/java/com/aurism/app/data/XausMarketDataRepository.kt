@@ -91,9 +91,15 @@ class XausMarketDataRepository : MarketDataRepository {
 
         val points = payload.optJSONArray("points")
             ?: return MarketDataResult.Failure("XAUS chart response is missing OHLC points")
-        val candles = parsePoints(points)
-        if (candles.isEmpty()) {
+        if (points.length() == 0) {
             return MarketDataResult.Unavailable("XAUS returned no OHLC points for " + request.timeframe)
+        }
+        val candles = try {
+            parsePoints(points)
+        } catch (invalidPoint: IllegalArgumentException) {
+            return MarketDataResult.Failure(
+                "XAUS chart data rejected: " + (invalidPoint.message ?: "malformed OHLC point")
+            )
         }
         val validationErrors = MarketDataValidator.validateCandles(candles)
         if (validationErrors.isNotEmpty()) {
@@ -108,7 +114,8 @@ class XausMarketDataRepository : MarketDataRepository {
 
     private fun parsePoints(points: JSONArray): List<Candle> = buildList {
         for (index in 0 until points.length()) {
-            val point = points.optJSONObject(index) ?: continue
+            val point = points.optJSONObject(index)
+                ?: throw IllegalArgumentException("point $index is not a JSON object")
             val seconds = point.optLong("t", 0L)
             val open = point.optDouble("o", Double.NaN)
             val high = point.optDouble("h", Double.NaN)
@@ -118,7 +125,9 @@ class XausMarketDataRepository : MarketDataRepository {
                 point.optDouble("v", Double.NaN)
             } else null
 
-            if (seconds <= 0L || seconds > Long.MAX_VALUE / 1_000L) continue
+            require(seconds > 0L && seconds <= Long.MAX_VALUE / 1_000L) {
+                "point $index has an invalid Unix timestamp"
+            }
             add(
                 Candle(
                     timestampMillis = seconds * 1_000L,
