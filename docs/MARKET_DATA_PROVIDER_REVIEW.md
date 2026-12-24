@@ -7,8 +7,9 @@ This note records public documentation findings for the AURISM educational, read
 - AURISM currently uses XAUS only for an indicative XAU/USD reference quote.
 - XAUS documents free commercial use in apps and websites, no API key, a spot update cadence of about 30 seconds while the market is open, and a visible source link to xaus.com wherever displayed.
 - XAUS describes its spot price as an indicative mid-market reference. It is not a broker quote or an executable price.
-- The public chart endpoint documents OHLC points, but the documentation reviewed does not clearly establish candle timestamp open/close semantics and a provider-confirmed closed-candle flag for the adapter. AURISM therefore does not map XAUS chart data into ICT candles.
-- Do not synthesize OHLC candles from XAUS five-minute sampled spot observations.
+- AURISM now reads genuine OHLC points from the public chart endpoint for 1m, 5m, 15m, 30m, 1h and 1d preview timeframes. The native chart may display these points as an explicitly UNVERIFIED preview.
+- XAUS documents t as Unix seconds but does not clearly establish candle timestamp open/close semantics or a provider-confirmed closed-candle flag. Every XAUS chart candle is therefore mapped with isClosed=false, labelled unverified, and excluded from ICT calculations, replay, and 4H aggregation.
+- The 4H timeframe remains unavailable until the provider's candle boundary and close-confirmation rules can be established. Do not synthesize OHLC candles from XAUS five-minute sampled spot observations.
 
 References:
 - https://xaus.com/api/
@@ -49,7 +50,8 @@ References:
 ## Current status
 
 - XAUS indicative reference quote: implemented, attributed, and freshness checked.
-- Verified XAUS OHLC candles: not enabled.
+- XAUS OHLC preview: wired to the native chart for documented intervals; all bars remain unconfirmed and are not eligible for ICT analysis.
+- Verified XAUS OHLC candles: not enabled; 4H remains unavailable.
 - TickFeed: documentation candidate only; no account, key, payment, or connection has been created.
 - Native AURISM chart and ICT workspace: remain read-only and educational.
 - No order entry, broker connection, or automated execution is in scope.
