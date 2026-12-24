@@ -35,6 +35,8 @@ class IctAnalysisModelsTest {
         assertTrue(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.READY), "15m"))
         assertTrue(canRenderIctOverlays(snapshot("15M", AnalysisAvailability.READY), "15m"))
         assertTrue(matchesTimeframe("1H", "1h"))
+        assertTrue(matchesTimeframe(" 15M ", "15m"))
+        assertFalse(matchesTimeframe("  ", "15m"))
         assertFalse(matchesTimeframe("15m", "1H"))
         assertFalse(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.READY), "1H"))
         assertFalse(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.STALE_DATA), "15m"))

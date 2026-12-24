@@ -70,7 +70,7 @@ fun IctAnalysisPanel(
                 ?.filter { matchesTimeframe(it.timeframe, selectedTimeframe) }
                 .orEmpty()
             val currentLiquidity = displaySnapshot?.liquidityReferences
-                ?.filter { it.timeframe == selectedTimeframe }
+                ?.filter { matchesTimeframe(it.timeframe, selectedTimeframe) }
                 .orEmpty()
 
             if (displaySnapshot == null) {

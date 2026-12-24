@@ -106,9 +106,10 @@ interface IctAnalysisEngine {
     ): MarketDataResult<IctAnalysisSnapshot>
 }
 
-/** Timeframe identifiers are compared without case because providers may vary their casing. */
+/** Timeframe identifiers are normalized because providers may vary casing and surrounding whitespace. */
 fun matchesTimeframe(left: String, right: String): Boolean =
-    left.isNotBlank() && right.isNotBlank() && left.equals(right, ignoreCase = true)
+    left.isNotBlank() && right.isNotBlank() &&
+        left.trim().equals(right.trim(), ignoreCase = true)
 
 /** True only when a complete ICT snapshot belongs to the chart's active timeframe. */
 fun canRenderIctOverlays(snapshot: IctAnalysisSnapshot?, chartTimeframe: String): Boolean =
@@ -131,7 +132,7 @@ fun analysisSnapshotValidationError(
 ): String? {
     if (requestedSymbol.isBlank() || requestedTimeframe.isBlank()) return "Requested instrument or timeframe is blank"
     if (!snapshot.symbol.equals(requestedSymbol, ignoreCase = true) ||
-        !snapshot.timeframe.equals(requestedTimeframe, ignoreCase = true)
+        !matchesTimeframe(snapshot.timeframe, requestedTimeframe)
     ) return "Snapshot symbol/timeframe mismatch"
     if (verifiedCandles.isEmpty()) return "Verified candle history is empty"
     if (!verifiedCandles.last().isClosed) return "Latest verified candle is still forming"
@@ -144,7 +145,7 @@ fun analysisSnapshotValidationError(
         (snapshot.structureEvents.isNotEmpty() || snapshot.liquidityReferences.isNotEmpty())
     ) return "Non-ready snapshot contains overlay evidence"
     if (snapshot.structureEvents.any { event ->
-            !event.timeframe.equals(requestedTimeframe, ignoreCase = true) ||
+            !matchesTimeframe(event.timeframe, requestedTimeframe) ||
                 event.candleCloseTimeEpochMillis != verifiedCandles.last().timestampMillis ||
                 event.candleCloseTimeEpochMillis > snapshot.evaluatedAtEpochMillis ||
                 !event.referencePrice.isFinite() ||
@@ -163,7 +164,7 @@ fun analysisSnapshotValidationError(
         }
     ) return "Snapshot contains invalid or mismatched structure evidence"
     if (snapshot.liquidityReferences.any { reference ->
-            !reference.timeframe.equals(requestedTimeframe, ignoreCase = true) ||
+            !matchesTimeframe(reference.timeframe, requestedTimeframe) ||
                 reference.zone.lowerPrice <= 0.0 ||
                 reference.zone.upperPrice <= 0.0 ||
                 reference.sourceDescription.isBlank()
