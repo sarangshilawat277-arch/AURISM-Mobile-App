@@ -35,7 +35,8 @@ class StreamingCandleHistory(
     fun accept(state: StreamingCandlePipelineState): StreamingCandleHistorySnapshot {
         val incoming = state.completedCandles
         val candidateForming = state.currentCandle
-        val lastKnownTimestamp = forming?.timestampMillis ?: closed.lastOrNull()?.timestampMillis
+        val lastClosedTimestamp = closed.lastOrNull()?.timestampMillis
+        val previousFormingTimestamp = forming?.timestampMillis
 
         if (incoming.any { !it.isClosed } || candidateForming?.isClosed == true) {
             return snapshot(MarketQuoteStreamStatus.INVALID, "Pipeline candle close state is inconsistent")
@@ -43,19 +44,30 @@ class StreamingCandleHistory(
         if (incoming.zipWithNext().any { (a, b) -> b.timestampMillis <= a.timestampMillis }) {
             return snapshot(MarketQuoteStreamStatus.INVALID, "Completed candles are not chronological")
         }
-        if (incoming.any { candle -> lastKnownTimestamp != null && candle.timestampMillis <= lastKnownTimestamp }) {
+        if (incoming.any { candle -> lastClosedTimestamp != null && candle.timestampMillis <= lastClosedTimestamp }) {
             return snapshot(MarketQuoteStreamStatus.INVALID, "Completed candle duplicates or predates buffered history")
         }
-        val lastIncoming = incoming.lastOrNull()?.timestampMillis ?: lastKnownTimestamp
-        if (candidateForming != null && lastIncoming != null && candidateForming.timestampMillis <= lastIncoming) {
-            return snapshot(MarketQuoteStreamStatus.INVALID, "Forming candle does not follow completed history")
+        if (incoming.firstOrNull()?.let { first ->
+                previousFormingTimestamp != null && first.timestampMillis < previousFormingTimestamp
+            } == true) {
+            return snapshot(MarketQuoteStreamStatus.INVALID, "Completed candle predates the forming candle")
+        }
+        val lastIncoming = incoming.lastOrNull()?.timestampMillis
+        if (candidateForming != null) {
+            val minimumPrevious = lastIncoming ?: previousFormingTimestamp ?: lastClosedTimestamp
+            if (minimumPrevious != null && candidateForming.timestampMillis < minimumPrevious) {
+                return snapshot(MarketQuoteStreamStatus.INVALID, "Forming candle predates buffered history")
+            }
+            if (lastIncoming != null && candidateForming.timestampMillis == lastIncoming) {
+                return snapshot(MarketQuoteStreamStatus.INVALID, "Forming candle duplicates a completed candle")
+            }
         }
 
         incoming.forEach { candle ->
             closed.addLast(candle)
             while (closed.size > maxCandles) closed.removeFirst()
         }
-        forming = candidateForming ?: forming?.takeIf { incoming.isEmpty() }
+        forming = candidateForming ?: if (incoming.isEmpty()) forming else null
 
         return snapshot(state.status, state.message)
     }
