@@ -72,6 +72,13 @@ Do not mark AURISM production-ready while any required gate remains unchecked. I
 
 **Current live-chart status:** not available. The dashboard remains on the unavailable market-data repository until a permitted provider is selected, implemented, tested, and connected.
 
+## Verified CI evidence
+
+- **Run #310:** completed successfully on 2026-12-24 for commit `5ea557fc0a78221ac3767b40d136c65b40713f6a`.
+- Unit tests, debug APK assembly, and artifact upload all passed.
+- Artifact: `aurism-debug-apk`, 16,025,091 bytes; SHA-256 `b456bb6cb5cc99373ed33413d38e5dcf8123254733fda99c51854b9d7dc984ab`.
+- This is a successful debug build, not a signed release and not evidence of physical-device testing or production readiness.
+
 ## Chart interaction regression coverage
 
 The native chart interaction layer has additional automated unit coverage for viewport and gesture calculations:
@@ -101,4 +108,3 @@ Run this plan on an emulator and at least one physical Android device before a r
 | Lifecycle | Rotate if supported, background and resume the app | The app remains usable and does not show retained history as a live quote after a disconnect. |
 
 Capture screenshots or a short test record for failures and fix them before signing a release. This plan is pending execution; it is not evidence that device testing has passed.
-
