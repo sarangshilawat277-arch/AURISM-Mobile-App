@@ -11,7 +11,7 @@ The repository contains a native Android application foundation and a Jetpack Co
 - Navy and electric-blue visual identity
 - XAUUSD market workspace with a visible refresh control
 - Timeframe selector: 1m, 5m, 15m, 1H, 4H, 1D
-- Two chart modes in the UI: native AURISM chart and a clearly marked TradingView integration placeholder
+- Native AURISM chart workspace; the former TradingView placeholder is not presented as a working live chart
 - Native OHLC candlestick renderer with visible candle count, price scale, time labels, horizontal navigation and pinch zoom
 - Historical candle replay with bounded previous/next navigation and ICT recalculation using only closed candles visible at the replay cursor
 - Replay input validation rejects malformed OHLC, non-finite prices, invalid timestamps and negative/non-finite volume
@@ -27,6 +27,7 @@ The repository contains a native Android application foundation and a Jetpack Co
 - Approximate Tokyo, London and New York FX/metal session clock, including daylight-saving-aware timezone handling and next-session display
 - Unit tests for market-data validation, workspace loading, multi-timeframe state, session-clock behavior and ICT analysis rules
 - GitHub Actions workflow for unit tests and debug APK assembly
+- Guest workspace access is available without labelling the app as a demo; no sample or synthetic market prices are shown
 - No live XAUUSD data provider is connected yet
 - TradingView integration is not connected yet
 - No order placement or automated trade execution
