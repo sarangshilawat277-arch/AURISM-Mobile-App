@@ -18,6 +18,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,16 +49,22 @@ private val AuthWhite = Color(0xFFF4F8FF)
 
 @Composable
 fun AURISMRoot() {
-    var demoMode by remember { mutableStateOf(false) }
-    if (demoMode) {
-        AURISMDashboard(onExitDemo = { demoMode = false })
+    var workspaceMode by remember { mutableStateOf(false) }
+    if (workspaceMode) {
+        AURISMDashboard(onExitDemo = { workspaceMode = false })
     } else {
-        AuthEntryScreen(onContinueDemo = { demoMode = true })
+        AuthEntryScreen(
+            onContinueDemo = { workspaceMode = true },
+            onAuthenticated = { workspaceMode = true }
+        )
     }
 }
 
 @Composable
-private fun AuthEntryScreen(onContinueDemo: () -> Unit) {
+private fun AuthEntryScreen(
+    onContinueDemo: () -> Unit,
+    onAuthenticated: () -> Unit
+) {
     var isCreateAccount by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -63,6 +72,10 @@ private fun AuthEntryScreen(onContinueDemo: () -> Unit) {
     var passwordVisible by remember { mutableStateOf(false) }
     var submitted by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val authRepository = remember(context) { FirebaseAuthRepository.createIfConfigured(context) }
+    val scope = rememberCoroutineScope()
     val validation = validateAuthFields(email, password)
     val accountCreationValidation = validateAccountCreationFields(password, confirmPassword)
 
@@ -143,18 +156,33 @@ private fun AuthEntryScreen(onContinueDemo: () -> Unit) {
                     Button(
                         onClick = {
                             submitted = true
-                            statusMessage = if (
-                                validation.isValid &&
-                                (!isCreateAccount || accountCreationValidation.isValid)
-                            ) {
-                                "Email authentication is not connected yet. Your details have not been sent or saved."
-                            } else null
+                            if (validation.isValid && (!isCreateAccount || accountCreationValidation.isValid)) {
+                                if (authRepository == null) {
+                                    statusMessage = "Firebase is not configured yet. Your details were not sent or saved."
+                                } else {
+                                    scope.launch {
+                                        isLoading = true
+                                        statusMessage = null
+                                        val result = if (isCreateAccount) {
+                                            authRepository.createAccountWithEmail(email.trim(), password)
+                                        } else {
+                                            authRepository.signInWithEmail(email.trim(), password)
+                                        }
+                                        isLoading = false
+                                        when (result) {
+                                            is AuthResult.Success -> onAuthenticated()
+                                            is AuthResult.Failure -> statusMessage = result.message
+                                        }
+                                    }
+                                }
+                            }
                         },
+                        enabled = !isLoading,
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = AuthBlue),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(if (isCreateAccount) "Create account" else "Sign in", color = Color.White)
+                        Text(if (isLoading) "Please wait…" else if (isCreateAccount) "Create account" else "Sign in", color = Color.White)
                     }
                     Button(
                         onClick = { statusMessage = "Google sign-in requires the AURISM identity provider setup." },
@@ -165,7 +193,7 @@ private fun AuthEntryScreen(onContinueDemo: () -> Unit) {
                         Text("Continue with Google", color = AuthWhite)
                     }
                     Text(
-                        "Email and Google authentication are not connected yet. These buttons do not send or store your credentials.",
+                        "Email sign-in and account creation require Firebase setup. Google sign-in is not configured yet.",
                         modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                         color = AuthMuted,
                         fontSize = 10.sp,
