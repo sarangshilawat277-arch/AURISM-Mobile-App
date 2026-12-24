@@ -4,6 +4,7 @@ import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -417,7 +418,8 @@ fun AurismCandleChart(
 
         // Accessible history controls complement drag-to-pan and pinch/zoom gestures.
         Row(
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 0.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 0.dp)
+                .horizontalScroll(remember { androidx.compose.foundation.ScrollState(0) }),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -431,7 +433,7 @@ fun AurismCandleChart(
                     ChartViewport.adjacentCandleTimestamp(visibleTimestamps, it, 1)
                 }
                 Surface(
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(48.dp)
                         .clickable(enabled = previousTimestamp != null, role = Role.Button) {
                             selectedCandleTimestampMillis = previousTimestamp
                         }
