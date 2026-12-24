@@ -137,6 +137,24 @@ class IctAnalysisPreconditionsTest {
 
 
     @Test
+    fun formingHistoricalCandleRejectsEntireSeriesEvenWhenLatestIsClosed() {
+        val series = candles().toMutableList().also {
+            it[12] = it[12].copy(isClosed = false)
+        }
+        val result = IctAnalysisPreconditions.evaluate(
+            symbol = "XAUUSD",
+            timeframe = "15m",
+            candles = series,
+            nowEpochMillis = 3_000_000L,
+            maximumDataAgeMillis = 300_000L
+        )
+
+        assertEquals(AnalysisAvailability.SOURCE_UNAVAILABLE, result.availability)
+        assertFalse(result.canAnalyse)
+        assertTrue(result.notes.single().contains("Candle 12 is still forming"))
+    }
+
+    @Test
     fun candleClosingExactlyAtEvaluationTimeIsAccepted() {
         val series = candles()
         val latestTimestamp = series.last().timestampMillis
