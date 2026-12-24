@@ -10,7 +10,7 @@ This checklist separates implemented prototype capabilities from items that must
 - [x] Explicit unavailable-feed behavior; no synthetic prices or candles.
 - [x] Authentication screen and provider-neutral repository contract.
 - [x] CI unit-test and debug-APK build workflow.
-- [x] XAUS indicative XAU/USD quote and OHLC-preview adapter wired to the dashboard; chart candles remain explicitly unconfirmed and are excluded from ICT analysis.
+- [x] XAUS indicative XAU/USD reference quote wired to the dashboard with explicit attribution and connected/stale/unavailable states; it is not a confirmed OHLC candle feed.
 - [ ] Production authentication provider connected.
 - [ ] TradingView integration or licensed chart alternative connected.
 - [ ] Signed release build and distribution review.
@@ -70,7 +70,7 @@ This checklist separates implemented prototype capabilities from items that must
 
 Do not mark AURISM production-ready while any required gate remains unchecked. In particular, a successful debug build does not mean live charts, production authentication, commercial data rights, or a store-ready release are complete.
 
-**Current live-chart status:** XAUS quote and OHLC-preview requests are wired into the dashboard's native chart workspace. This is a preview integration, not a production-verified live chart: XAUS candle timestamp boundaries and provider-confirmed close semantics are not established by the reviewed documentation, so every returned candle remains unconfirmed and is excluded from ICT analysis and 4H aggregation. The 4H feed remains unavailable. Provider rights review, timestamp/boundary verification, full integration tests, and physical-device validation remain open.
+**Current chart status:** The dashboard receives a separately labelled XAUS indicative XAU/USD reference quote. XAUS OHLC chart responses are not mapped into AURISM candles because the reviewed documentation does not establish candle timestamp boundaries or provider-confirmed close semantics. Consequently, confirmed OHLC history, ICT candle analysis from provider data, and the 4H chart feed remain unavailable. Provider rights review, candle-boundary verification, full provider integration tests, and physical-device validation remain open.
 
 ## Verified CI evidence
 
@@ -126,3 +126,10 @@ Run this plan on an emulator and at least one physical Android device before a r
 | Lifecycle | Rotate if supported, background and resume the app | The app remains usable and does not show retained history as a live quote after a disconnect. |
 
 Capture screenshots or a short test record for failures and fix them before signing a release. This plan is pending execution; it is not evidence that device testing has passed.
+
+
+## Latest repository verification (2026-12-24)
+
+- PR #9 timestamp-freshness validation fix was merged; main-branch CI run #405 passed unit tests, debug APK assembly, artifact upload, and cleanup.
+- PR #10 changed the connected feed health label from `LIVE` to `CONNECTED` to avoid implying tick-level or executable pricing for the 30-second indicative XAUS reference. Its Android CI run #406 passed unit tests, debug APK assembly, artifact upload, and cleanup before merge.
+- These are debug-build checks only. They do not satisfy provider licensing, confirmed OHLC, production authentication, device testing, or signed-distribution gates.
