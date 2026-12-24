@@ -227,12 +227,16 @@ private fun AuthEntryScreen(
                         Text(if (isLoading) "Please wait…" else if (isCreateAccount) "Create account" else "Sign in", color = Color.White)
                     }
                     Button(
-                        onClick = { statusMessage = "Google sign-in requires the AURISM identity provider setup." },
+                        onClick = {},
+                        enabled = false,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = AuthNavy),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AuthNavy,
+                            disabledContainerColor = AuthNavy
+                        ),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Continue with Google", color = AuthWhite)
+                        Text("Google sign-in · setup pending", color = AuthMuted)
                     }
                     Text(
                         "Email sign-in and account creation require Firebase setup. Google sign-in is not configured yet.",
