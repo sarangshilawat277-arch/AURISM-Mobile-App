@@ -194,6 +194,18 @@ fun AurismCandleChart(
                     drawRect(candleColor, Offset(x - bodyWidth / 2f, bodyTop), Size(bodyWidth, bodyHeight))
                 }
 
+                // Highlight the selected candle with a crosshair for precise inspection.
+                val selectedLocalIndex = selectedCandleIndex - startIndex
+                if (selectedLocalIndex in visibleCandles.indices) {
+                    val selectedX = left + slotWidth * (selectedLocalIndex + 0.5f)
+                    val selectedY = yFor(visibleCandles[selectedLocalIndex].close)
+                    val crosshair = Color(0xFFB8D8FF).copy(alpha = 0.85f)
+                    val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
+                    drawLine(crosshair, Offset(selectedX, top), Offset(selectedX, bottom), 1.dp.toPx(), pathEffect = dash)
+                    drawLine(crosshair.copy(alpha = 0.55f), Offset(left, selectedY), Offset(right, selectedY), 1.dp.toPx(), pathEffect = dash)
+                    drawCircle(crosshair, radius = 3.dp.toPx(), center = Offset(selectedX, selectedY))
+                }
+
                 // Draw ICT reference zones only when the supplied analysis matches this chart.
                 val overlaySnapshot = analysisSnapshot
                 if (overlaySnapshot != null && canRenderIctOverlays(overlaySnapshot, chartTimeframe)) {
