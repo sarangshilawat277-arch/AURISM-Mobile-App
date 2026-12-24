@@ -579,6 +579,40 @@ class MarketWorkspaceLoaderTest {
         assertTrue(state.analysisStatus.contains("structure evidence"))
     }
 
+    @Test
+    fun formingCandlesAreRejectedBeforeChartAndIctAnalysis() = runBlocking {
+        val formingCandles = validCandles().toMutableList().also { candles ->
+            candles[candles.lastIndex] = candles.last().copy(isClosed = false)
+        }
+        var analysisCalls = 0
+        val repository = object : MarketDataRepository {
+            override suspend fun getQuote(symbol: String): MarketDataResult<MarketQuote> =
+                MarketDataResult.Unavailable("No quote")
+
+            override suspend fun getCandles(request: CandleRequest): MarketDataResult<List<Candle>> =
+                MarketDataResult.Success(formingCandles)
+        }
+        val engine = object : IctAnalysisEngine {
+            override suspend fun analyse(
+                symbol: String,
+                timeframe: String,
+                candles: List<Candle>
+            ): MarketDataResult<IctAnalysisSnapshot> {
+                analysisCalls++
+                return MarketDataResult.Unavailable("Must not analyse forming candles")
+            }
+        }
+
+        val state = MarketWorkspaceLoader(repository, engine).refresh("XAUUSD", "15m")
+
+        assertEquals(emptyList<Candle>(), state.candles)
+        assertNull(state.analysis)
+        assertEquals(0, analysisCalls)
+        assertTrue(state.chartStatus.contains("forming candle"))
+        assertTrue(state.analysisStatus.contains("only provider-confirmed closed candles"))
+        assertEquals(FeedConnectionStatus.INVALID, state.chartConnectionStatus)
+    }
+
     private fun validCandles(): List<Candle> = (0 until 30).map { index ->
         val open = 2000.0 + index * 0.1
         Candle(
