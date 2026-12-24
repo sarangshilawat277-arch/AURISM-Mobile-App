@@ -87,4 +87,29 @@ internal object ChartViewport {
             .coerceIn(0L, maximum.toLong())
             .toInt()
     }
+    /** Accumulates horizontal drag input while bounding it to useful retained history. */
+    fun boundedDragRemainder(
+        currentRemainder: Float,
+        deltaPx: Float,
+        slotWidth: Float,
+        candleCount: Int
+    ): Float {
+        require(candleCount >= 0) { "Candle count cannot be negative" }
+        if (!currentRemainder.isFinite() || !deltaPx.isFinite() ||
+            !slotWidth.isFinite() || slotWidth <= 0f
+        ) return 0f
+        val maxUsefulDrag = slotWidth * candleCount.coerceAtMost(MAX_VISIBLE_CANDLES).coerceAtLeast(1)
+        if (!maxUsefulDrag.isFinite()) return 0f
+        val accumulated = currentRemainder - deltaPx
+        if (!accumulated.isFinite()) return 0f
+        return accumulated.coerceIn(-maxUsefulDrag, maxUsefulDrag)
+    }
+
+    /** Converts a bounded drag remainder to a safe whole-candle shift. */
+    fun candleShiftForDrag(remainder: Float, slotWidth: Float): Int {
+        if (!remainder.isFinite() || !slotWidth.isFinite() || slotWidth <= 0f) return 0
+        return (remainder / slotWidth).coerceIn(-MAX_VISIBLE_CANDLES.toFloat(), MAX_VISIBLE_CANDLES.toFloat())
+            .toInt()
+    }
+
 }
