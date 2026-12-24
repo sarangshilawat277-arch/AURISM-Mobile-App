@@ -191,6 +191,11 @@ fun AurismCandleChart(
                     ?: (kotlin.math.abs(high) * 0.001).coerceAtLeast(0.01)
                 val chartLow = if (rawRange > 0.0) low else low - chartRange / 2.0
                 val chartHigh = if (rawRange > 0.0) high else high + chartRange / 2.0
+                // Finite candle prices can still overflow when their range is subtracted
+                // or when a flat-price fallback range is expanded near Double.MAX_VALUE.
+                if (!rawRange.isFinite() || !chartRange.isFinite() || chartRange <= 0.0 ||
+                    !chartLow.isFinite() || !chartHigh.isFinite() || chartHigh <= chartLow
+                ) return@Canvas
                 val slotWidth = ChartViewport.slotWidthForPlot(plotWidth, visibleCandles.size)
                     ?: return@Canvas
                 val bodyWidth = (slotWidth * 0.58f).coerceIn(2.dp.toPx(), 9.dp.toPx())
