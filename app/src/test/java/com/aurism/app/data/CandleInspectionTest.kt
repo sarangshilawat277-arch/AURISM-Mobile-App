@@ -35,9 +35,9 @@ class CandleInspectionTest {
     }
 
     @Test
-    fun dojiIsClassifiedAsBullishWithoutInventingBodySize() {
+    fun dojiIsClassifiedAsNeutralWithoutInventingBodySize() {
         val result = CandleInspection.from(candle(open = 100.0, close = 100.0))
-        assertEquals(CandleInspection.Direction.BULLISH, result.direction)
+        assertEquals(CandleInspection.Direction.DOJI, result.direction)
         assertEquals(0.0, result.body, 0.0)
     }
 
