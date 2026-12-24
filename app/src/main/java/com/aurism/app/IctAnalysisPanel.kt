@@ -67,7 +67,7 @@ fun IctAnalysisPanel(
                 canRenderIctOverlays(it, selectedTimeframe)
             }
             val currentEvents = displaySnapshot?.structureEvents
-                ?.filter { it.timeframe == selectedTimeframe }
+                ?.filter { matchesTimeframe(it.timeframe, selectedTimeframe) }
                 .orEmpty()
             val currentLiquidity = displaySnapshot?.liquidityReferences
                 ?.filter { it.timeframe == selectedTimeframe }
@@ -76,7 +76,7 @@ fun IctAnalysisPanel(
             if (displaySnapshot == null) {
                 if (snapshot != null) {
                     Text(
-                        text = if (snapshot.timeframe != selectedTimeframe)
+                        text = if (!matchesTimeframe(snapshot.timeframe, selectedTimeframe))
                             "Waiting for $selectedTimeframe analysis"
                         else "Analysis unavailable · ${snapshot.availability}",
                         color = AnalysisPanelWarning,

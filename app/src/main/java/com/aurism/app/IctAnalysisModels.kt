@@ -106,12 +106,15 @@ interface IctAnalysisEngine {
     ): MarketDataResult<IctAnalysisSnapshot>
 }
 
+/** Timeframe identifiers are compared without case because providers may vary their casing. */
+fun matchesTimeframe(left: String, right: String): Boolean =
+    left.isNotBlank() && right.isNotBlank() && left.equals(right, ignoreCase = true)
+
 /** True only when a complete ICT snapshot belongs to the chart's active timeframe. */
 fun canRenderIctOverlays(snapshot: IctAnalysisSnapshot?, chartTimeframe: String): Boolean =
     snapshot != null &&
         snapshot.availability == AnalysisAvailability.READY &&
-        chartTimeframe.isNotBlank() &&
-        snapshot.timeframe == chartTimeframe
+        matchesTimeframe(snapshot.timeframe, chartTimeframe)
 
 /**
  * Returns a reason when an engine snapshot is unsafe to attach to a workspace.

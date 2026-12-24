@@ -33,6 +33,9 @@ class IctAnalysisModelsTest {
     @Test
     fun overlaysRequireReadySnapshotForSelectedTimeframe() {
         assertTrue(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.READY), "15m"))
+        assertTrue(canRenderIctOverlays(snapshot("15M", AnalysisAvailability.READY), "15m"))
+        assertTrue(matchesTimeframe("1H", "1h"))
+        assertFalse(matchesTimeframe("15m", "1H"))
         assertFalse(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.READY), "1H"))
         assertFalse(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.STALE_DATA), "15m"))
         assertFalse(canRenderIctOverlays(snapshot("15m", AnalysisAvailability.INSUFFICIENT_DATA), "15m"))
