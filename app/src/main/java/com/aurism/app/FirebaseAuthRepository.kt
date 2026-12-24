@@ -7,6 +7,7 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.android.gms.tasks.Task
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -56,6 +57,8 @@ class FirebaseAuthRepository(
             val user = result.user?.toAuthUser()
                 ?: return AuthResult.Failure("Authentication did not return a user.")
             AuthResult.Success(user)
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Exception) {
             AuthResult.Failure(error.toSafeMessage())
         }
