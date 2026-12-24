@@ -1,8 +1,13 @@
 package com.aurism.app.data
 
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 
 class XausMarketDataRepositoryTest {
 
@@ -13,9 +18,45 @@ class XausMarketDataRepositoryTest {
     }
 
     @Test
-    fun doesNotExposeCandlesUntilProviderTimestampAndCloseRulesAreConfirmed() = runBlocking {
+    fun parsesGenuineProviderOhlcAsUnconfirmedPreview() {
+        val now = Instant.parse("2026-12-24T12:00:00Z").toEpochMilli()
+        val pointTime = Instant.parse("2026-12-24T11:45:00Z").epochSecond
+        val payload = JSONObject()
+            .put("updated_at", "2026-12-24T12:00:00Z")
+            .put("data_state", JSONObject().put("status", "fresh"))
+            .put(
+                "points",
+                JSONArray().put(
+                    JSONObject()
+                        .put("t", pointTime)
+                        .put("o", 4300.0)
+                        .put("h", 4305.0)
+                        .put("l", 4298.0)
+                        .put("c", 4303.0)
+                        .put("v", 12.0)
+                )
+            )
+
+        val result = XausMarketDataRepository().parseChart(
+            payload,
+            CandleRequest("XAUUSD", "15m", 50),
+            now
+        )
+
+        assertTrue(result is MarketDataResult.Success)
+        val candle = (result as MarketDataResult.Success).value.single()
+        assertEquals(pointTime * 1_000L, candle.timestampMillis)
+        assertEquals(4300.0, candle.open, 0.0)
+        assertEquals(4305.0, candle.high, 0.0)
+        assertEquals(4298.0, candle.low, 0.0)
+        assertEquals(4303.0, candle.close, 0.0)
+        assertFalse("XAUS does not document a confirmed-close flag", candle.isClosed)
+    }
+
+    @Test
+    fun doesNotTreatUnconfirmedXausH1DataAsAConfirmedFourHourFeed() = runBlocking {
         val result = XausMarketDataRepository().getCandles(
-            CandleRequest(symbol = "XAUUSD", timeframe = "1H", limit = 100)
+            CandleRequest(symbol = "XAUUSD", timeframe = "4H", limit = 100)
         )
         assertTrue(result is MarketDataResult.Unavailable)
     }
