@@ -333,7 +333,7 @@ fun AURISMDashboard(
                         }
                         Text(
                             if (quoteHealth == FeedConnectionStatus.CONNECTED)
-                                "Indicative mid-market reference price · not a broker quote. Snapshot-derived preview candles are separate from provider OHLC and excluded from ICT analysis."
+                                "Indicative mid-market reference price · not a broker quote. Chart previews are loaded separately from XAUS OHLC and remain unconfirmed, so they are excluded from ICT analysis."
                             else
                                 "Waiting for a fresh XAUS reference update. Stale and unavailable values are not presented as live.",
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
