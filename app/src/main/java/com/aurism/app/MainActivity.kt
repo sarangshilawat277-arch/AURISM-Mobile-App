@@ -26,7 +26,7 @@ import com.aurism.app.data.MultiTimeframeWorkspaceState
 import com.aurism.app.data.RetryingMarketDataRepository
 import com.aurism.app.data.XausMarketDataRepository
 import com.aurism.app.data.PollingMarketDataStreamRepository
-import com.aurism.app.data.StreamingMarketWorkspace
+import com.aurism.app.data.MarketQuoteStreamMonitor
 import com.aurism.app.data.MarketQuoteStreamStatus
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,12 +74,11 @@ fun AURISMDashboard(
     val uriHandler = LocalUriHandler.current
     var chartHealth by remember { mutableStateOf(FeedConnectionStatus.UNAVAILABLE) }
     var candles by remember { mutableStateOf<List<Candle>>(emptyList()) }
-    var streamingPreviewCandles by remember { mutableStateOf<List<Candle>>(emptyList()) }
     var analysisSnapshot by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
     var replay by remember { mutableStateOf<HistoricalCandleReplay?>(null) }
     var replayAnalysis by remember { mutableStateOf<IctAnalysisSnapshot?>(null) }
-    val chartCandles = replay?.visibleCandles ?: streamingPreviewCandles.ifEmpty { candles }
-    val chartAnalysis = if (replay != null) replayAnalysis else if (streamingPreviewCandles.isNotEmpty()) null else analysisSnapshot
+    val chartCandles = replay?.visibleCandles ?: candles
+    val chartAnalysis = if (replay != null) replayAnalysis else analysisSnapshot
     var refreshRequestId by remember { mutableStateOf(0) }
     var isRefreshing by remember { mutableStateOf(false) }
     var multiTimeframeState by remember { mutableStateOf(MultiTimeframeWorkspaceState("XAUUSD", emptyMap())) }
@@ -108,39 +107,23 @@ fun AURISMDashboard(
         )
     }
     val multiTimeframeLoader = remember { MultiTimeframeWorkspaceLoader(workspaceLoader) }
-    val streamingWorkspace = remember { StreamingMarketWorkspace() }
-    LaunchedEffect(selectedTimeframe, xausRepository) {
-        streamingPreviewCandles = emptyList()
-        streamingWorkspace.reset()
-        streamingWorkspace.observe(
+    // The quote poller updates only the indicative quote card. It must never
+    // synthesize OHLC candles; chart bars come exclusively from XAUS chart OHLC.
+    LaunchedEffect(xausRepository) {
+        val quoteMonitor = MarketQuoteStreamMonitor()
+        quoteMonitor.observe(
             repository = PollingMarketDataStreamRepository(xausRepository, 30_000L),
-            symbol = "XAUUSD",
-            timeframe = selectedTimeframe
+            symbol = "XAUUSD"
         ).collect { snapshot ->
-            streamingPreviewCandles = snapshot.chartCandles.map { it.copy(isClosed = false) }
-            when (snapshot.status) {
-                MarketQuoteStreamStatus.CONNECTED -> {
-                    quoteHealth = FeedConnectionStatus.CONNECTED
-                    chartHealth = FeedConnectionStatus.UNVERIFIED
-                }
-                MarketQuoteStreamStatus.STALE -> {
-                    quoteHealth = FeedConnectionStatus.STALE
-                    chartHealth = FeedConnectionStatus.UNVERIFIED
-                }
-                MarketQuoteStreamStatus.UNAVAILABLE -> {
-                    quoteHealth = FeedConnectionStatus.UNAVAILABLE
-                    chartHealth = if (streamingPreviewCandles.isEmpty()) FeedConnectionStatus.UNAVAILABLE else FeedConnectionStatus.UNVERIFIED
-                }
-                MarketQuoteStreamStatus.ERROR -> {
-                    quoteHealth = FeedConnectionStatus.ERROR
-                    chartHealth = if (streamingPreviewCandles.isEmpty()) FeedConnectionStatus.ERROR else FeedConnectionStatus.UNVERIFIED
-                }
-                MarketQuoteStreamStatus.INVALID -> {
-                    quoteHealth = FeedConnectionStatus.INVALID
-                    chartHealth = FeedConnectionStatus.UNVERIFIED
-                }
+            snapshot.quote?.let { latestQuote = it }
+            quoteHealth = when (snapshot.status) {
+                MarketQuoteStreamStatus.CONNECTED -> FeedConnectionStatus.CONNECTED
+                MarketQuoteStreamStatus.STALE -> FeedConnectionStatus.STALE
+                MarketQuoteStreamStatus.UNAVAILABLE -> FeedConnectionStatus.UNAVAILABLE
+                MarketQuoteStreamStatus.ERROR -> FeedConnectionStatus.ERROR
+                MarketQuoteStreamStatus.INVALID -> FeedConnectionStatus.INVALID
             }
-            refreshMessage = snapshot.message + " · 30s indicative snapshots · visual preview only"
+            refreshMessage = snapshot.message + " · 30s indicative quote polling"
         }
     }
     val refreshWorkspace: (String) -> Unit = { timeframe ->
