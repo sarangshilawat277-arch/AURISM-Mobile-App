@@ -87,3 +87,8 @@ A chart library does not automatically include a market-data feed. TradingView c
 ## Disclaimer
 
 AURISM is an educational analysis and decision-support prototype. It does not provide guaranteed signals, financial advice, or trade execution.
+
+
+## Release readiness
+
+The current release gates, verified authentication evidence, market-data review requirements, and remaining adult-owner tasks are tracked in [`docs/RELEASE_READINESS.md`](docs/RELEASE_READINESS.md). A successful debug build is not a production release approval.
