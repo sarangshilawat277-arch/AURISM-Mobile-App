@@ -46,6 +46,6 @@ class SelectedTimeframeStreamingWorkspace(
             }
     }
     private companion object {
-        val SUPPORTED_TIMEFRAMES = setOf("1M", "5M", "15M", "1H", "4H", "1D")
+        val SUPPORTED_TIMEFRAMES = setOf("1M", "5M", "15M", "30M", "1H", "1D")
     }
 }
