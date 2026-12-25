@@ -81,6 +81,47 @@ class SelectedTimeframeStreamingWorkspaceTest {
     }
 
     @Test
+    fun acceptsThirtyMinuteTimeframe() = runBlocking {
+        val starts = AtomicInteger()
+        val repository = object : MarketDataStreamRepository {
+            override fun observeQuotes(symbol: String) = flow<MarketDataResult<MarketQuote>> {
+                starts.incrementAndGet()
+                emit(MarketDataResult.Unavailable("test stream"))
+            }
+        }
+
+        val received = SelectedTimeframeStreamingWorkspace(repository)
+            .observe("XAUUSD", MutableStateFlow("30m"))
+            .toList()
+
+        assertEquals(1, starts.get())
+        assertTrue(received.isNotEmpty())
+        assertTrue(received.all { it.timeframe == "30m" })
+    }
+
+    @Test
+    fun rejectsFourHourTimeframeBeforeOpeningProviderStream() = runBlocking {
+        val starts = AtomicInteger()
+        val repository = object : MarketDataStreamRepository {
+            override fun observeQuotes(symbol: String) = flow<MarketDataResult<MarketQuote>> {
+                starts.incrementAndGet()
+                awaitCancellation()
+            }
+        }
+
+        try {
+            SelectedTimeframeStreamingWorkspace(repository)
+                .observe("XAUUSD", MutableStateFlow("4h"))
+                .collect {}
+            throw AssertionError("4H must be rejected for the XAUS preview selector")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("Unsupported timeframe"))
+        }
+
+        assertEquals(0, starts.get())
+    }
+
+    @Test
     fun rejectsUnsupportedTimeframeBeforeOpeningProviderStream() = runBlocking {
         val starts = AtomicInteger()
         val repository = object : MarketDataStreamRepository {
