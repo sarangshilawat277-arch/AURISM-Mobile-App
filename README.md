@@ -29,7 +29,7 @@ The repository contains a native Android application foundation and a Jetpack Co
 - Readiness gates for minimum history, malformed candles, future timestamps, stale data and fully confirmed closed-candle history
 - Approximate Tokyo, London and New York FX/metal session clock, including daylight-saving-aware timezone handling and next-session display
 - Unit tests for market-data validation, workspace loading, multi-timeframe state, session-clock behavior and ICT analysis rules
-- Firebase email/password repository and sign-in UI foundations; project configuration is still required, and Google identity token acquisition is not yet implemented (see [Firebase setup](docs/FIREBASE_SETUP.md))
+- Firebase email/password and Google sign-in UI; Google identity tokens are requested through Android Credential Manager and exchanged through Firebase Auth. Provider setup and end-to-end device testing remain outstanding (see [Firebase setup](docs/FIREBASE_SETUP.md))
 - GitHub Actions workflow for unit tests and debug APK assembly
 - Guest workspace access is available without labelling the app as a demo; no sample or synthetic market prices are shown
 - XAUS is connected as an indicative, read-only reference source; it is not a broker quote or executable price
