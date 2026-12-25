@@ -47,11 +47,21 @@ jobs:
               client.get("client_info", {}).get("android_client_info", {}).get("package_name")
               for client in clients
           }
+          oauth_clients = [
+              oauth
+              for client in clients
+              for oauth in client.get("oauth_client", [])
+          ]
+          has_web_client = any(str(oauth.get("client_type")) == "3" for oauth in oauth_clients)
+
           if not project_id:
               raise SystemExit("Firebase config is missing project_info.project_id")
           if "com.aurism.app" not in package_names:
               raise SystemExit("Firebase config does not contain Android package com.aurism.app")
-          print("Firebase JSON is valid and contains the expected Android package.")
+          if not has_web_client:
+              raise SystemExit("Firebase config has no OAuth Web client (client_type 3); Google sign-in cannot initialize.")
+
+          print("Firebase JSON is valid, package matches, and an OAuth Web client is present.")
           PY
 
       - name: Set up JDK 17
