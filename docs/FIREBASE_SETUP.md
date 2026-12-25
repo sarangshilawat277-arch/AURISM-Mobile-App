@@ -1,42 +1,50 @@
 # Firebase authentication setup
 
-AURISM includes Firebase Authentication dependencies and an email/password repository. The Google Services Gradle plugin is declared and is automatically applied when the private `app/google-services.json` file is supplied. The GitHub Actions workflow writes this file from the repository Actions secret `GOOGLE_SERVICES_JSON` during CI only; it is never committed. Push builds on `main` require the secret and validate its JSON plus the `com.aurism.app` package identifier. Pull-request builds without access to secrets skip Firebase configuration. Google sign-in is unavailable until its Android identity flow is implemented and configured. Do not treat the current authentication UI as production-ready.
+AURISM includes Firebase Authentication for email/password and Google sign-in. Google sign-in uses Android Credential Manager to obtain a Google ID token and exchanges it through Firebase Authentication. The Google Services Gradle plugin is applied when the private `app/google-services.json` file is supplied.
+
+The GitHub Actions workflow writes this file from the repository Actions secret `GOOGLE_SERVICES_JSON` during CI only; it is never committed. Push builds on `main` require the secret and validate its JSON plus the `com.aurism.app` package identifier. Pull-request builds without access to secrets skip private Firebase configuration.
 
 ## Required project configuration
 
-1. An eligible project owner creates or selects the Firebase project and registers the Android app using the exact application ID `com.aurism.app`.
-2. Download the project's `google-services.json` from Firebase Console and place it in `app/google-services.json`. The repository ignores this exact path; never commit this file to a public repository. Keep it in a private, access-controlled build environment or local developer setup.
-3. The repository declares the Google Services Gradle plugin and applies it automatically when `app/google-services.json` exists. Verify that Gradle generates the default Firebase resources in that configured build.
-4. Enable Email/Password in Firebase Authentication.
-5. Add authorized SHA fingerprints for the Android signing certificates where required by the chosen identity providers.
-6. Run the Android unit tests and assemble a debug APK. Then perform a controlled sign-in, account-creation, sign-out and app-restart test on a test account before calling authentication integrated.
+These steps belong to the app owner/publisher, with an adult/guardian handling project ownership and release responsibilities:
 
+1. Confirm the Firebase project and Android app registration use the exact application ID `com.aurism.app`.
+2. Keep the matching `google-services.json` in a private, access-controlled environment. The repository ignores this path; never commit it to the public repository.
+3. Confirm the Google Services Gradle plugin generates the default Firebase resources, including `default_web_client_id`.
+4. Enable **Email/Password** and **Google** under Firebase Authentication sign-in providers if both methods are intended.
+5. Add the correct SHA-1 and SHA-256 fingerprints for each Android signing certificate used. Debug and release signing certificates differ.
+6. Complete Google's OAuth branding/consent configuration as required.
+7. Use controlled test accounts for end-to-end checks.
 
 ## Password reset behavior
 
-The sign-in screen includes a password-reset mode that validates the email address without requesting a password. When Firebase is configured, it calls Firebase Authentication's password-reset email operation. The success message is intentionally generic ("If an account exists...") to avoid exposing whether an email address has a registered account. When Firebase is not configured, no reset request is sent and the UI says so. Before release, configure the Firebase email template/action URL and test delivery, expiration, and completion using a controlled test account.
+The sign-in screen includes a password-reset mode that validates the email address without requesting a password. When Firebase is configured, it calls Firebase Authentication's password-reset email operation. The success message is intentionally generic to avoid revealing whether an account exists. Before release, configure the Firebase email template/action URL and test delivery, expiration and completion using a controlled test account.
 
-## Google sign-in remains a separate task
+## Google sign-in behavior
 
-The current `signInWithGoogle(idToken)` repository method accepts a credential token, but the app does not yet launch the Android Credential Manager / Google identity flow or obtain that token. Before enabling the button, implement the supported Android identity flow, configure the Firebase project's web client ID and authorized SHA fingerprints, exchange the returned ID token through Firebase Auth, and test cancellation and error cases. Do not enable a button that cannot complete the full flow.
+The Android UI now launches Credential Manager with a Google ID-token option. It reads the OAuth web client ID from Firebase-generated resources, validates the returned credential type, and exchanges the ID token through Firebase Authentication.
+
+Google sign-in still depends on owner-side configuration: the Google provider must be enabled, the expected web client ID must exist, and Android signing fingerprints must be registered where required. Cancellation and setup failures are mapped to generic user-facing messages. A successful CI build does not prove that Google sign-in works on a device.
 
 ## Security and release checks
 
-- Never commit service-account JSON, private keys, signing keys, passwords, or OAuth client secrets.
-- Use Firebase Authentication and platform identity APIs; do not store raw passwords.
-- Configure Firebase Authentication authorized domains and account policies as appropriate.
-- Add App Check and review Firebase Security Rules for any future Firebase data services before production.
-- Verify that password-reset email delivery, account deletion, sign-out, session restoration and error handling meet the app's privacy requirements.
-- Use test accounts and do not place personal credentials in source code, chat, issue trackers or CI logs.
+- Never commit service-account JSON, private keys, signing keys, passwords or OAuth client secrets.
+- Use Firebase Authentication and platform identity APIs; do not store raw passwords or ID tokens in app storage.
+- Configure Firebase account protections and abuse controls.
+- Add App Check and review Firebase Security Rules before introducing Firebase-backed user data.
+- Review account deletion, privacy disclosures, password-reset delivery, sign-out, session restoration and error handling before release.
+- Do not place personal credentials in source code, chat, issue trackers or CI logs.
+- Test all authentication flows on a physical Android device with controlled accounts.
 
 ## Current implementation status
 
 - Firebase Auth SDK and conditional Google Services Gradle plugin wiring: present.
-- Private Firebase configuration: supplied to CI through `GOOGLE_SERVICES_JSON`; main builds validate JSON and the `com.aurism.app` package. End-to-end provider authentication remains untested.
-- Email/password UI: present; blocked safely when Firebase is not configured.
-- Password-reset flow: repository method and email-only UI flow implemented; requires Firebase Email/Password setup and end-to-end delivery testing.
-- Google token exchange method: present.
-- Android Google identity UI/token acquisition: not implemented.
+- Private Firebase configuration: supplied to CI through `GOOGLE_SERVICES_JSON`; main builds validate JSON and the `com.aurism.app` package.
+- Email/password UI and repository: implemented; provider enablement and device testing remain.
+- Password-reset flow: implemented; email template and end-to-end delivery testing remain.
+- Android Google identity UI/token acquisition: implemented using Credential Manager.
+- Firebase Google token exchange: implemented.
+- Provider configuration and end-to-end authentication validation: not yet verified.
 - Production authentication validation: not completed.
 
-Use the official Firebase Android setup and Authentication documentation for current console and Gradle steps; plugin versions and provider requirements can change.
+Use current official Firebase Android setup and Authentication documentation for console and Gradle steps; provider requirements can change.
