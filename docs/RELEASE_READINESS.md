@@ -12,7 +12,7 @@ This checklist separates implemented prototype capabilities from items that must
 - [x] Firebase Authentication SDK/repository integration for email/password sign-in, account creation, sign-out, auth-state observation, and password-reset requests.
 - [x] Google Services Gradle plugin declaration with conditional application when the app owner's private `app/google-services.json` is supplied; that file is excluded from source control.
 - [x] CI unit-test and debug-APK build workflow.
-- [ ] CI unsigned release-variant compile validation passes; the unsigned artifact is for inspection only and is not a distributable release.
+- [x] CI unsigned release-variant compile validation passed in PR #27 workflow run #446; the unsigned artifact is for inspection only and is not a distributable release.
 - [x] XAUS indicative XAU/USD reference quote wired to the dashboard with explicit attribution and connected/stale/unavailable states; it is not a confirmed OHLC candle feed.
 - [x] Firebase project configured; Email/Password and Google sign-in both passed a physical-device test on Build #440 debug APK (2026-12-25). Production/release-signed authentication remains pending.
 - [ ] TradingView integration or licensed chart alternative connected.
@@ -70,7 +70,7 @@ This checklist separates implemented prototype capabilities from items that must
 - [ ] Supported Android versions and physical-device smoke tests are documented.
 - [ ] Rollback, crash monitoring, and support procedures are ready.
 
-**Release-build CI boundary:** The workflow is being extended to assemble and retain an unsigned release APK as a compile check. No keystore, signing password, upload key, Play publishing credential, or signed release artifact is created by CI. A successful unsigned build does not verify release-certificate Google sign-in, installability as a production release, or store readiness.
+**Release-build CI boundary:** The workflow now assembles and retains an unsigned release APK as a compile check. No keystore, signing password, upload key, Play publishing credential, or signed release artifact is created by CI. A successful unsigned build does not verify release-certificate Google sign-in, installability as a production release, or store readiness.
 
 ## Release rule
 
@@ -149,3 +149,13 @@ Capture screenshots or a short test record for failures and fix them before sign
 - Main-branch workflow run #409 passed unit tests, debug APK assembly, artifact upload, and cleanup on the post-merge main commit.
 - [Main CI run #409](https://github.com/sarangshilawat277-arch/AURISM-Mobile-App/actions/runs/51616346399).
 - These are debug-build checks only. They do not satisfy provider licensing, confirmed OHLC, production authentication, physical-device testing, or signed-distribution gates.
+
+
+## Latest CI verification (2026-12-25; PR #27)
+
+- PR #27 added unsigned release-variant compilation and short-lived artifact upload; it was merged to `main` at commit `e525f5336e42e09d41abd3e377dca1901f694912`.
+- PR workflow run #446 passed all steps: Firebase configuration validation, unit tests, debug APK assembly, unsigned release APK assembly, fingerprint verification, both artifact uploads, and cleanup.
+- [PR #27 workflow run #446](https://github.com/sarangshilawat277-arch/AURISM-Mobile-App/actions/runs/51763173180).
+- Artifacts: `aurism-debug-apk` (19,336,121 bytes) and `aurism-unsigned-release-apk` (12,991,335 bytes); both expire after seven days. The unsigned APK is not install-ready or distributable.
+- A post-merge `main` CI run was queued as run #447 for commit `e525f5336e42e09d41abd3e377dca1901f694912`; its result must be checked separately.
+- This confirms compilation only. It does not satisfy release signing, release-certificate Google authentication, data-provider rights, confirmed OHLC chart integration, privacy/security review, or physical-device release smoke testing.
