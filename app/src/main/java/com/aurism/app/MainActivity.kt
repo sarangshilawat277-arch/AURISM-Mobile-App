@@ -525,7 +525,7 @@ fun AURISMDashboard(
                 IctTile("Market structure", "BOS · CHoCH / MSS · displacement", "BOS, CHoCH and MSS detection implemented")
                 IctTile("Liquidity", "Previous highs/lows · equal highs/lows", "Candidate swing and equal-level mapping implemented")
                 IctAnalysisPanel(snapshot = chartAnalysis, selectedTimeframe = selectedTimeframe)
-                IctTile("Analysis status", "Selected timeframe: $selectedTimeframe", "${candles.size} verified candles · ${analysisSnapshot?.availability ?: "Waiting for data"}")
+                IctTile("Analysis status", "Selected timeframe: $selectedTimeframe", "${candles.count { it.isClosed }} confirmed candles eligible for ICT · ${candles.count { !it.isClosed }} unconfirmed previews · ${analysisSnapshot?.availability ?: "Waiting for data"}")
                 Text("Educational analysis workspace · Observations only · No trade execution", color = Muted, fontSize = 11.sp,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp))
             }
