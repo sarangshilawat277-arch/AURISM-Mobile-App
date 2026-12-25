@@ -77,7 +77,7 @@ class QuoteCandleAggregatorTest {
 
     @Test
     fun supportsEveryDashboardTimeframeAndResetsState() {
-        listOf("1m", "5m", "15m", "1H", "4H", "1D").forEach { timeframe ->
+        listOf("1m", "5m", "15m", "30m", "1H", "1D").forEach { timeframe ->
             val aggregator = QuoteCandleAggregator("XAUUSD", timeframe)
             assertTrue(aggregator.accept(quote(minute, 2000.0)).accepted)
             assertTrue(aggregator.currentCandle() != null)
