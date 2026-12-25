@@ -1,5 +1,6 @@
 package com.aurism.app
 
+import androidx.credentials.exceptions.GetCredentialException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -265,8 +266,32 @@ private fun AuthEntryScreen(
                     }
                     if (!isResetMode) {
                         Button(
-                            onClick = {},
-                            enabled = false,
+                            onClick = {
+                                if (authRepository == null) {
+                                    statusMessage = "Firebase is not configured yet. Google sign-in was not started."
+                                } else {
+                                    scope.launch {
+                                        isLoading = true
+                                        statusMessage = null
+                                        try {
+                                            val idToken = requestGoogleIdToken(context)
+                                            when (val result = authRepository.signInWithGoogle(idToken)) {
+                                                is AuthResult.Success -> onAuthenticated()
+                                                is AuthResult.Failure -> statusMessage = result.message
+                                            }
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: GetCredentialException) {
+                                            statusMessage = "Google sign-in was cancelled or unavailable. Check the Google provider setup and try again."
+                                        } catch (_: Exception) {
+                                            statusMessage = "Google sign-in is not configured yet. Check the web client ID and Firebase Google provider."
+                                        } finally {
+                                            isLoading = false
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !isLoading,
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = AuthNavy,
@@ -274,10 +299,10 @@ private fun AuthEntryScreen(
                             ),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("Google sign-in · setup pending", color = AuthMuted)
+                            Text(if (isLoading) "Connecting to Google…" else "Continue with Google", color = Color.White)
                         }
                         Text(
-                            "Email sign-in and account creation require Firebase setup. Google sign-in is not configured yet.",
+                            "Google sign-in requires an OAuth web client ID and the Firebase Google provider to be enabled by the app owner.",
                             modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                             color = AuthMuted,
                             fontSize = 10.sp,
