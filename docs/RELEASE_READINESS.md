@@ -13,7 +13,7 @@ This checklist separates implemented prototype capabilities from items that must
 - [x] Google Services Gradle plugin declaration with conditional application when the app owner's private `app/google-services.json` is supplied; that file is excluded from source control.
 - [x] CI unit-test and debug-APK build workflow.
 - [x] XAUS indicative XAU/USD reference quote wired to the dashboard with explicit attribution and connected/stale/unavailable states; it is not a confirmed OHLC candle feed.
-- [ ] Production authentication provider connected.
+- [x] Firebase project configured; Email/Password and Google sign-in both passed a physical-device test on Build #440 debug APK (2026-12-25). Production/release-signed authentication remains pending.
 - [ ] TradingView integration or licensed chart alternative connected.
 - [ ] Signed release build and distribution review.
 
@@ -42,9 +42,9 @@ This checklist separates implemented prototype capabilities from items that must
 
 ## Gate 3 — Authentication, privacy, and security
 
-- [ ] App owner's Firebase project is configured and production email/password sign-in, account creation, and sign-out are end-to-end tested.
+- [x] Firebase project is configured and Email/Password sign-in was successfully tested on a physical device using Build #440 (2026-12-25). Account creation and sign-out still require explicit regression testing.
 - [ ] Password-reset email delivery/completion is end-to-end tested; email verification and account deletion are implemented and tested.
-- [ ] Google identity flow is implemented, configured, and tested (the current Google token-exchange repository method alone is not a complete Android sign-in flow).
+- [x] Android Credential Manager Google identity flow is implemented, configured, and Google sign-in succeeded on a physical device using Build #440 (2026-12-25). Repeat on the release-signed build.
 - [ ] Authentication tokens are stored using platform-appropriate secure storage and never logged.
 - [ ] Privacy notice explains collected data, purpose, retention, deletion, processors, and contact route.
 - [ ] Network traffic uses TLS; backend authorization and rate limits are tested.
@@ -73,7 +73,7 @@ This checklist separates implemented prototype capabilities from items that must
 
 Do not mark AURISM production-ready while any required gate remains unchecked. In particular, a successful debug build does not mean live charts, production authentication, commercial data rights, or a store-ready release are complete.
 
-**Current authentication status:** Firebase SDK/repository methods and email/password UI are implemented, including password-reset request handling. The Google Services Gradle plugin is declared and applied only when the private app-owner configuration file is present. No Firebase project configuration is committed. The configured-project sign-in/reset email delivery, email verification, account deletion, Google Android identity flow, privacy review, and production security validation remain incomplete. A passing unconfigured CI build does not prove Firebase project connectivity.
+**Current authentication status (updated 2026-12-25):** The private Firebase configuration is supplied to CI through the `GOOGLE_SERVICES_JSON` secret and is not committed. Firebase Email/Password and Google providers are enabled. Both sign-in methods successfully passed a physical-device test on the Build #440 debug APK. This does not prove production/release-signed authentication. Password-reset email delivery, account creation/sign-out regression, email verification, account deletion, App Check, privacy review, and production security validation remain open. A debug-device test is not a release approval.
 
 **Current chart status:** AURISM adopts XAUS as its $0/month indicative XAU/USD reference and unverified visual-preview source, subject to the adult app owner reviewing current terms and visible attribution requirements before public distribution. The dashboard refreshes the indicative quote approximately every 30 seconds. Preview intervals are 1m, 5m, 15m, 30m, 1H and 1D; all preview points remain `isClosed=false` because XAUS does not establish candle timestamp boundaries or provider-confirmed close semantics. The 4H selector is omitted. Preview data is excluded from ICT analysis and historical replay. Confirmed OHLC history and provider-backed ICT candle analysis remain unavailable; quote/preview UI tests, current-terms review, and physical-device validation remain open.
 
@@ -133,14 +133,14 @@ Run this plan on an emulator and at least one physical Android device before a r
 Capture screenshots or a short test record for failures and fix them before signing a release. This plan is pending execution; it is not evidence that device testing has passed.
 
 
-## Latest repository verification (2026-12-24)
+## Latest repository verification (2026-12-25)
 
 - PR #9 timestamp-freshness validation fix was merged; main-branch CI run #405 passed unit tests, debug APK assembly, artifact upload, and cleanup.
 - PR #10 changed the connected feed health label from `LIVE` to `CONNECTED` to avoid implying tick-level or executable pricing for the 30-second indicative XAUS reference. Its Android CI run #406 passed unit tests, debug APK assembly, artifact upload, and cleanup before merge.
 - These are debug-build checks only. They do not satisfy provider licensing, confirmed OHLC, production authentication, device testing, or signed-distribution gates.
 
 
-## Latest verified CI evidence (2026-12-24)
+## Latest verified CI evidence (2026-12-24; see current README/Firebase guide for later auth test)
 
 - PR #11 documentation clarification merged to `main`; its PR workflow run #408 passed unit tests, debug APK assembly, artifact upload, and cleanup.
 - Main-branch workflow run #409 passed unit tests, debug APK assembly, artifact upload, and cleanup on the post-merge main commit.
