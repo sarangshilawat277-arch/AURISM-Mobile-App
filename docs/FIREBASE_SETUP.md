@@ -1,6 +1,6 @@
 # Firebase authentication setup
 
-AURISM includes Firebase Authentication dependencies and an email/password repository. The Google Services Gradle plugin is declared and is automatically applied when the app owner supplies the private `app/google-services.json` file; builds without that file remain buildable for CI. Google sign-in is intentionally shown as unavailable until its Android OAuth flow is implemented and configured. Do not treat the current authentication UI as production-ready.
+AURISM includes Firebase Authentication dependencies and an email/password repository. The Google Services Gradle plugin is declared and is automatically applied when the private `app/google-services.json` file is supplied. The GitHub Actions workflow writes this file from the repository Actions secret `GOOGLE_SERVICES_JSON` during CI only; it is never committed. Push builds on `main` require the secret and validate its JSON plus the `com.aurism.app` package identifier. Pull-request builds without access to secrets skip Firebase configuration. Google sign-in is unavailable until its Android identity flow is implemented and configured. Do not treat the current authentication UI as production-ready.
 
 ## Required project configuration
 
@@ -31,7 +31,8 @@ The current `signInWithGoogle(idToken)` repository method accepts a credential t
 
 ## Current implementation status
 
-- Firebase Auth SDK and conditional Google Services Gradle plugin wiring: present; private Firebase project configuration still required.
+- Firebase Auth SDK and conditional Google Services Gradle plugin wiring: present.
+- Private Firebase configuration: supplied to CI through `GOOGLE_SERVICES_JSON`; main builds validate JSON and the `com.aurism.app` package. End-to-end provider authentication remains untested.
 - Email/password UI: present; blocked safely when Firebase is not configured.
 - Password-reset flow: repository method and email-only UI flow implemented; requires Firebase Email/Password setup and end-to-end delivery testing.
 - Google token exchange method: present.
