@@ -173,6 +173,27 @@ class XausMarketDataRepositoryTest {
     }
 
     @Test
+    fun mapsEveryDocumentedXausPreviewIntervalToItsProviderIntervalAndRange() {
+        val repository = XausMarketDataRepository()
+
+        assertEquals("1m" to "1d", repository.chartIntervalAndRange("1m"))
+        assertEquals("5m" to "5d", repository.chartIntervalAndRange("5m"))
+        assertEquals("15m" to "5d", repository.chartIntervalAndRange("15m"))
+        assertEquals("30m" to "1mo", repository.chartIntervalAndRange("30m"))
+        assertEquals("1h" to "3mo", repository.chartIntervalAndRange("1H"))
+        assertEquals("1d" to "2y", repository.chartIntervalAndRange("1D"))
+    }
+
+    @Test
+    fun rejectsFourHourAndUnknownIntervalsAtTheProviderMappingBoundary() {
+        val repository = XausMarketDataRepository()
+
+        assertEquals(null, repository.chartIntervalAndRange("4H"))
+        assertEquals(null, repository.chartIntervalAndRange("2H"))
+        assertEquals(null, repository.chartIntervalAndRange(""))
+    }
+
+    @Test
     fun doesNotTreatUnconfirmedXausH1DataAsAConfirmedFourHourFeed() = runBlocking {
         val result = XausMarketDataRepository().getCandles(
             CandleRequest(symbol = "XAUUSD", timeframe = "4H", limit = 100)

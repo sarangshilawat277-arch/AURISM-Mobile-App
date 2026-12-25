@@ -145,7 +145,7 @@ class XausMarketDataRepository : MarketDataRepository {
         }
     }
 
-    private fun chartIntervalAndRange(timeframe: String): Pair<String, String>? =
+    internal fun chartIntervalAndRange(timeframe: String): Pair<String, String>? =
         when (timeframe.trim().uppercase()) {
             "1M" -> "1m" to "1d"
             "5M" -> "5m" to "5d"
