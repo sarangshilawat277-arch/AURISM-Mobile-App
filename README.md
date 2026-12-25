@@ -10,7 +10,7 @@ The repository contains a native Android application foundation and a Jetpack Co
 - Kotlin + Jetpack Compose
 - Navy and electric-blue visual identity
 - XAUUSD market workspace with a visible refresh control
-- Timeframe selector: 1m, 5m, 15m, 1H, 4H, 1D
+- Timeframe selector: 1m, 5m, 15m, 30m, 1H, 1D (XAUS preview intervals)
 - Native AURISM chart workspace; the former TradingView placeholder is not presented as a working live chart
 - Native OHLC candlestick renderer with visible candle count, price scale, time labels, horizontal navigation and pinch zoom
 - Historical candle replay with bounded previous/next navigation and ICT recalculation using only closed candles visible at the replay cursor
@@ -33,7 +33,7 @@ The repository contains a native Android application foundation and a Jetpack Co
 - GitHub Actions workflow for unit tests and debug APK assembly
 - Guest workspace access is available without labelling the app as a demo; no sample or synthetic market prices are shown
 - XAUS is connected as an indicative, read-only reference source; it is not a broker quote or executable price
-- XAUS OHLC is available only as an explicitly unverified visual preview for 1m, 5m, 15m, 30m, 1h and 1d; 4H remains unavailable pending verified candle semantics
+- XAUS OHLC/quote-derived chart points are explicitly unverified visual previews for 1m, 5m, 15m, 30m, 1h and 1d; all remain excluded from ICT analysis and replay; 4H is unavailable
 - TickFeed is a documentation-only candidate; no account, key, payment or connection has been created
 - TradingView Lightweight Charts Android wrapper remains a chart-library candidate; the native Compose chart is the active chart
 - No order placement or automated trade execution
@@ -80,7 +80,7 @@ TradingView access and chart integration constraints are documented in [`docs/TR
 
 ## Market data and chart integration
 
-XAUS currently supplies an indicative XAU/USD reference quote and provider OHLC preview data. The quote is not a broker quote or executable price. Preview bars are deliberately marked unconfirmed because the public documentation does not establish whether candle timestamps denote interval starts or closes, nor expose a confirmed-close flag. Consequently, these bars are not used for ICT calculations, confirmed-history replay or 4H aggregation. See [`docs/MARKET_DATA_PROVIDER_REVIEW.md`](docs/MARKET_DATA_PROVIDER_REVIEW.md) for provider limitations and the adult-review gates for any future provider.
+XAUS currently supplies an indicative XAU/USD reference quote and unverified chart-preview data. The quote is not a broker quote or executable price. Preview bars are deliberately marked unconfirmed because the public documentation does not establish whether candle timestamps denote interval starts or closes, nor expose a confirmed-close flag. Consequently, these bars are not used for ICT calculations or confirmed-history replay. The 4H selector is omitted because XAUS does not document a verified 4H feed or candle semantics. See [`docs/MARKET_DATA_PROVIDER_REVIEW.md`](docs/MARKET_DATA_PROVIDER_REVIEW.md) for provider limitations and the adult-review gates for any future provider.
 
 A chart library does not automatically include a market-data feed. TradingView chart integration requires an approved library or embed path and must comply with its applicable access and licensing terms. The current TradingView tab is a placeholder, not a live chart.
 
