@@ -5,6 +5,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -78,6 +79,47 @@ class SelectedTimeframeStreamingWorkspaceTest {
             job.cancel()
             job.join()
         }
+    }
+
+    @Test
+    fun acceptsThirtyMinuteTimeframe() = runBlocking {
+        val starts = AtomicInteger()
+        val repository = object : MarketDataStreamRepository {
+            override fun observeQuotes(symbol: String) = flow<MarketDataResult<MarketQuote>> {
+                starts.incrementAndGet()
+                emit(MarketDataResult.Unavailable("test stream"))
+            }
+        }
+
+        val received = SelectedTimeframeStreamingWorkspace(repository)
+            .observe("XAUUSD", MutableStateFlow("30m"))
+            .toList()
+
+        assertEquals(1, starts.get())
+        assertTrue(received.isNotEmpty())
+        assertTrue(received.all { it.timeframe == "30m" })
+    }
+
+    @Test
+    fun rejectsFourHourTimeframeBeforeOpeningProviderStream() = runBlocking {
+        val starts = AtomicInteger()
+        val repository = object : MarketDataStreamRepository {
+            override fun observeQuotes(symbol: String) = flow<MarketDataResult<MarketQuote>> {
+                starts.incrementAndGet()
+                awaitCancellation()
+            }
+        }
+
+        try {
+            SelectedTimeframeStreamingWorkspace(repository)
+                .observe("XAUUSD", MutableStateFlow("4h"))
+                .collect {}
+            throw AssertionError("4H must be rejected for the XAUS preview selector")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("Unsupported timeframe"))
+        }
+
+        assertEquals(0, starts.get())
     }
 
     @Test
