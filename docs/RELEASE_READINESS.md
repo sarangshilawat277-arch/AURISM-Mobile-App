@@ -9,6 +9,8 @@ This checklist separates implemented prototype capabilities from items that must
 - [x] Quote validation, freshness checks, streaming aggregation/history components, and unit tests.
 - [x] Explicit unavailable-feed behavior; no synthetic prices or candles.
 - [x] Authentication screen and provider-neutral repository contract.
+- [x] Firebase Authentication SDK/repository integration for email/password sign-in, account creation, sign-out, auth-state observation, and password-reset requests.
+- [x] Google Services Gradle plugin declaration with conditional application when the app owner's private `app/google-services.json` is supplied; that file is excluded from source control.
 - [x] CI unit-test and debug-APK build workflow.
 - [x] XAUS indicative XAU/USD reference quote wired to the dashboard with explicit attribution and connected/stale/unavailable states; it is not a confirmed OHLC candle feed.
 - [ ] Production authentication provider connected.
@@ -40,8 +42,9 @@ This checklist separates implemented prototype capabilities from items that must
 
 ## Gate 3 — Authentication, privacy, and security
 
-- [ ] Production email/password and Google identity flows are configured in the app owner's provider project.
-- [ ] Password reset, email verification, account deletion, and sign-out behavior are tested.
+- [ ] App owner's Firebase project is configured and production email/password sign-in, account creation, and sign-out are end-to-end tested.
+- [ ] Password-reset email delivery/completion is end-to-end tested; email verification and account deletion are implemented and tested.
+- [ ] Google identity flow is implemented, configured, and tested (the current Google token-exchange repository method alone is not a complete Android sign-in flow).
 - [ ] Authentication tokens are stored using platform-appropriate secure storage and never logged.
 - [ ] Privacy notice explains collected data, purpose, retention, deletion, processors, and contact route.
 - [ ] Network traffic uses TLS; backend authorization and rate limits are tested.
@@ -69,6 +72,8 @@ This checklist separates implemented prototype capabilities from items that must
 ## Release rule
 
 Do not mark AURISM production-ready while any required gate remains unchecked. In particular, a successful debug build does not mean live charts, production authentication, commercial data rights, or a store-ready release are complete.
+
+**Current authentication status:** Firebase SDK/repository methods and email/password UI are implemented, including password-reset request handling. The Google Services Gradle plugin is declared and applied only when the private app-owner configuration file is present. No Firebase project configuration is committed. The configured-project sign-in/reset email delivery, email verification, account deletion, Google Android identity flow, privacy review, and production security validation remain incomplete. A passing unconfigured CI build does not prove Firebase project connectivity.
 
 **Current chart status:** The dashboard receives a separately labelled XAUS indicative XAU/USD reference quote and renders unverified preview candles from XAUS OHLC points and/or 30-second indicative quote snapshots. These preview bars are explicitly `isClosed=false` and are excluded from ICT analysis, historical replay, and confirmed 4H aggregation. XAUS documentation does not establish candle timestamp boundaries or provider-confirmed close semantics. Therefore confirmed OHLC history, provider-backed ICT candle analysis, and the 4H confirmed-candle feed remain unavailable. Provider rights review, candle-boundary verification, full provider integration tests, and physical-device validation remain open.
 

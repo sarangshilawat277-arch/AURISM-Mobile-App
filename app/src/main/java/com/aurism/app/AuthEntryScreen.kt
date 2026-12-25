@@ -285,30 +285,57 @@ private fun AuthEntryScreen(
                             textAlign = TextAlign.Center
                         )
                     }
-                    TextButton(
-                        onClick = {
-                            if (isResetMode) {
+                    if (isResetMode) {
+                        TextButton(
+                            onClick = {
                                 isResetMode = false
-                            } else if (isCreateAccount) {
-                                isCreateAccount = false
-                            } else {
-                                isResetMode = true
-                            }
-                            submitted = false
-                            password = ""
-                            confirmPassword = ""
-                            statusMessage = null
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            when {
-                                isResetMode -> "Back to sign in"
-                                isCreateAccount -> "Already have an account? Sign in"
-                                else -> "Forgot password? · Create account"
+                                submitted = false
+                                password = ""
+                                confirmPassword = ""
+                                statusMessage = null
                             },
-                            color = AuthBlue
-                        )
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Back to sign in", color = AuthBlue)
+                        }
+                    } else if (isCreateAccount) {
+                        TextButton(
+                            onClick = {
+                                isCreateAccount = false
+                                submitted = false
+                                password = ""
+                                confirmPassword = ""
+                                statusMessage = null
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Already have an account? Sign in", color = AuthBlue)
+                        }
+                    } else {
+                        TextButton(
+                            onClick = {
+                                isResetMode = true
+                                submitted = false
+                                password = ""
+                                confirmPassword = ""
+                                statusMessage = null
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Forgot password?", color = AuthBlue)
+                        }
+                        TextButton(
+                            onClick = {
+                                isCreateAccount = true
+                                submitted = false
+                                password = ""
+                                confirmPassword = ""
+                                statusMessage = null
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Create an account", color = AuthBlue)
+                        }
                     }
                     statusMessage?.let {
                         Text(

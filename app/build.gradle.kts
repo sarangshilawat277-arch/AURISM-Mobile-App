@@ -3,6 +3,13 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Apply Firebase resource generation whenever the owner supplies the private project config.
+// CI and local builds without that file remain buildable, while Firebase stays wired in.
+if (file("google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.aurism.app"
     compileSdk = 35
