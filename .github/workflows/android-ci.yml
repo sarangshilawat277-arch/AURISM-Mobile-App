@@ -23,15 +23,36 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Configure private Firebase Android config
+      - name: Configure and validate private Firebase Android config
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-          else
-            echo "Firebase secret not configured; continuing without Firebase config."
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              echo "::error::GOOGLE_SERVICES_JSON is required for builds on main."
+              exit 1
+            fi
+            echo "Firebase secret unavailable for this pull request; skipping private configuration."
+            exit 0
           fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          config = json.loads(Path("app/google-services.json").read_text())
+          project_id = config.get("project_info", {}).get("project_id")
+          clients = config.get("client", [])
+          package_names = {
+              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for client in clients
+          }
+          if not project_id:
+              raise SystemExit("Firebase config is missing project_info.project_id")
+          if "com.aurism.app" not in package_names:
+              raise SystemExit("Firebase config does not contain Android package com.aurism.app")
+          print("Firebase JSON is valid and contains the expected Android package.")
+          PY
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
