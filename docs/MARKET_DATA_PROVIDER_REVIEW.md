@@ -1,6 +1,6 @@
-# Market-data provider review — 24 December 2026
+# Market-data provider review — 25 December 2026
 
-This note records public documentation findings for the AURISM educational, read-only XAUUSD workspace. It is an engineering review, not legal advice or approval to purchase a service.
+This note records public documentation findings and the XAUS-first $0/month direction for the AURISM educational, read-only XAUUSD workspace. It is an engineering review, not legal advice or a substitute for the adult app owner reviewing current provider terms.
 
 ## Current implementation: XAUS
 
@@ -9,7 +9,7 @@ This note records public documentation findings for the AURISM educational, read
 - XAUS describes its spot price as an indicative mid-market reference. It is not a broker quote or an executable price.
 - AURISM now reads genuine OHLC points from the public chart endpoint for 1m, 5m, 15m, 30m, 1h and 1d preview timeframes. The native chart may display these points as an explicitly UNVERIFIED preview.
 - XAUS documents t as Unix seconds but does not clearly establish candle timestamp open/close semantics or a provider-confirmed closed-candle flag. Every XAUS chart candle is therefore mapped with isClosed=false, labelled unverified, and excluded from ICT calculations, replay, and 4H aggregation.
-- The 4H timeframe remains unavailable until the provider's candle boundary and close-confirmation rules can be established. Do not synthesize OHLC candles from XAUS five-minute sampled spot observations.
+- The app timeframe selector is tailored to XAUS preview intervals: 1m, 5m, 15m, 30m, 1h and 1d. 4H is not offered because XAUS does not document a verified 4H feed or confirmed candle semantics. Do not synthesize OHLC candles from XAUS five-minute sampled spot observations.
 
 References:
 - https://xaus.com/api/
@@ -55,3 +55,17 @@ References:
 - TickFeed: documentation candidate only; no account, key, payment, or connection has been created.
 - Native AURISM chart and ICT workspace: remain read-only and educational.
 - No order entry, broker connection, or automated execution is in scope.
+
+
+## Product decision: XAUS-first, $0/month (2026-12-25)
+
+The project will adapt its current market-data feature scope to XAUS rather than require a paid provider as a release prerequisite.
+
+- Keep XAUS for its no-key indicative XAU/USD reference quote, subject to current terms and visible attribution.
+- Keep chart previews for documented intervals 1m, 5m, 15m, 30m, 1h and 1d. They remain unverified visual context only because candle timestamp boundaries and finality are not documented sufficiently for analysis.
+- Remove 4H from the selectable timeframe controls; do not aggregate unconfirmed 1H points into 4H candles.
+- Keep the ICT analysis and replay safeguards. Preview candles must never enter the confirmed analysis history.
+- The adult app owner must review XAUS's current terms and attribution requirements before public distribution. This engineering note does not constitute legal approval.
+- A future confirmed-candle provider may be added later, but it is not part of the current $0/month scope.
+
+The app must describe this feature as an indicative reference quote with unverified chart previews—not a broker-matched, executable, or confirmed live-candlestick feed.
