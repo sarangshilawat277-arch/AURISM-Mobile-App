@@ -1,6 +1,7 @@
 package com.aurism.app
 
 import androidx.credentials.exceptions.GetCredentialException
+import com.google.firebase.auth.FirebaseAuthException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -281,6 +282,8 @@ private fun AuthEntryScreen(
                                             }
                                         } catch (cancelled: CancellationException) {
                                             throw cancelled
+                                        } catch (error: FirebaseAuthException) {
+                                            statusMessage = firebaseAuthExceptionMessage(error)
                                         } catch (_: GetCredentialException) {
                                             statusMessage = "Google sign-in was cancelled or unavailable. Check the Google provider setup and try again."
                                         } catch (_: Exception) {
