@@ -206,7 +206,7 @@ fun AURISMDashboard(
             }
         }
     }
-    val timeframes = listOf("1m", "5m", "15m", "1H", "4H", "1D")
+    val timeframes = listOf("1m", "5m", "15m", "30m", "1H", "1D")
 
     // Historical replay analysis uses the replay candle close as its evaluation clock.
     LaunchedEffect(replay?.currentIndex, selectedTimeframe) {
@@ -386,7 +386,7 @@ fun AURISMDashboard(
                         Text("AURISM chart",
                             color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "Native AURISM chart · 30s XAUS indicative snapshots aggregated for visual preview only.",
+                            "XAUS indicative reference chart · unverified visual previews only; candle close status is not provider-confirmed.",
                             color = Muted, fontSize = 12.sp, lineHeight = 18.sp
                         )
                             if (replay == null) {
@@ -493,7 +493,7 @@ fun AURISMDashboard(
                                 Text("Reset chart view", color = ElectricBlue, fontSize = 11.sp)
                             }
                             Text(
-                                "30s indicative quote snapshots · preview candles are not provider OHLC and are excluded from ICT analysis.",
+                                "XAUS preview data only · candles are unconfirmed and excluded from ICT analysis. 4H is unavailable.",
                                 color = Muted,
                                 fontSize = 11.sp,
                                 textAlign = TextAlign.Center
@@ -514,7 +514,7 @@ fun AURISMDashboard(
                         }
                     }
                 }
-                Text("Selected: $selectedTimeframe", color = Muted, fontSize = 11.sp)
+                Text("Selected: $selectedTimeframe · XAUS preview intervals only", color = Muted, fontSize = 11.sp)
                 Text(
                     "Loaded timeframe workspaces: ${multiTimeframeState.workspaces.keys.joinToString().ifEmpty { "none yet" }}",
                     color = Muted,
