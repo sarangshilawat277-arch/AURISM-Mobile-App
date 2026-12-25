@@ -12,6 +12,7 @@ This checklist separates implemented prototype capabilities from items that must
 - [x] Firebase Authentication SDK/repository integration for email/password sign-in, account creation, sign-out, auth-state observation, and password-reset requests.
 - [x] Google Services Gradle plugin declaration with conditional application when the app owner's private `app/google-services.json` is supplied; that file is excluded from source control.
 - [x] CI unit-test and debug-APK build workflow.
+- [ ] CI unsigned release-variant compile validation passes; the unsigned artifact is for inspection only and is not a distributable release.
 - [x] XAUS indicative XAU/USD reference quote wired to the dashboard with explicit attribution and connected/stale/unavailable states; it is not a confirmed OHLC candle feed.
 - [x] Firebase project configured; Email/Password and Google sign-in both passed a physical-device test on Build #440 debug APK (2026-12-25). Production/release-signed authentication remains pending.
 - [ ] TradingView integration or licensed chart alternative connected.
@@ -68,6 +69,8 @@ This checklist separates implemented prototype capabilities from items that must
 - [ ] App identity, screenshots, store listing, support contact, privacy URL, and age/content declarations are reviewed.
 - [ ] Supported Android versions and physical-device smoke tests are documented.
 - [ ] Rollback, crash monitoring, and support procedures are ready.
+
+**Release-build CI boundary:** The workflow is being extended to assemble and retain an unsigned release APK as a compile check. No keystore, signing password, upload key, Play publishing credential, or signed release artifact is created by CI. A successful unsigned build does not verify release-certificate Google sign-in, installability as a production release, or store readiness.
 
 ## Release rule
 
