@@ -34,17 +34,17 @@ Google sign-in still depends on owner-side configuration: the Google provider mu
 - Add App Check and review Firebase Security Rules before introducing Firebase-backed user data.
 - Review account deletion, privacy disclosures, password-reset delivery, sign-out, session restoration and error handling before release.
 - Do not place personal credentials in source code, chat, issue trackers or CI logs.
-- Test all authentication flows on a physical Android device with controlled accounts.
+- Email/password sign-in and Google sign-in were successfully verified on a physical Android device using the Build #440 debug APK (2026-12-25). Repeat these checks with the final release-signed build before publication.
 
 ## Current implementation status
 
 - Firebase Auth SDK and conditional Google Services Gradle plugin wiring: present.
 - Private Firebase configuration: supplied to CI through `GOOGLE_SERVICES_JSON`; main builds validate JSON and the `com.aurism.app` package.
-- Email/password UI and repository: implemented; provider enablement and device testing remain.
+- Email/password UI and repository: implemented; provider enablement confirmed and sign-in successfully device-tested on Build #440.
 - Password-reset flow: implemented; email template and end-to-end delivery testing remain.
 - Android Google identity UI/token acquisition: implemented using Credential Manager.
-- Firebase Google token exchange: implemented.
-- Provider configuration and end-to-end authentication validation: not yet verified.
-- Production authentication validation: not completed.
+- Firebase Google token exchange: implemented; end-to-end Google sign-in succeeded on Build #440.
+- Firebase Email/Password and Google providers: enabled; both sign-in methods passed a physical-device test on Build #440.
+- Production/release-signed authentication validation: not completed. Build #440 is a debug build; release signing fingerprints and final-build regression testing remain required.
 
 Use current official Firebase Android setup and Authentication documentation for console and Gradle steps; provider requirements can change.
