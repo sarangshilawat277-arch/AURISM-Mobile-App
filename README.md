@@ -1,6 +1,6 @@
 # AURISM — Android
 
-AURISM is a mobile-first ICT day-trading analysis assistant prototype, beginning with XAUUSD (Gold).
+AURISM is a mobile-first educational ICT chart-study app prototype, beginning with XAUUSD (Gold). It is for learning chart concepts only; it does not provide trade signals, broker connectivity, order placement or automated execution.
 
 ## Current status
 
