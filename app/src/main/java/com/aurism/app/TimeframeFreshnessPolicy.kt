@@ -16,6 +16,7 @@ object TimeframeFreshnessPolicy {
         "1m" to 60_000L,
         "5m" to 5 * 60_000L,
         "15m" to 15 * 60_000L,
+        "30m" to 30 * 60_000L,
         "1h" to 60 * 60_000L,
         "4h" to 4 * 60 * 60_000L,
         "1d" to 24 * 60 * 60_000L
