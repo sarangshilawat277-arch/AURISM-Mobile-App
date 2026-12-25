@@ -4,9 +4,7 @@ import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuth.AuthStateListener
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
-import com.google.firebase.auth.FirebaseAuthInvalidUserException
-import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.android.gms.tasks.Task
@@ -106,12 +104,9 @@ class FirebaseAuthRepository private constructor(
         }
     }
 
-    private fun Exception.toSafeMessage(): String = when (this) {
-        is FirebaseAuthUserCollisionException -> "An account already exists for this email."
-        is FirebaseAuthInvalidUserException,
-        is FirebaseAuthInvalidCredentialsException -> "The email or password is incorrect."
-        else -> "Authentication is unavailable right now. Please try again."
-    }
+    private fun Exception.toSafeMessage(): String =
+        if (this is FirebaseAuthException) firebaseAuthExceptionMessage(this)
+        else "Authentication is unavailable right now. Please try again."
 
     private fun FirebaseUser.toAuthUser() = AuthUser(
         id = uid,
@@ -148,3 +143,28 @@ private suspend fun Task<*>.awaitCompletion(): Unit =
             }
         }
     }
+
+/** Converts Firebase's provider error code into a useful, credential-safe message. */
+internal fun firebaseAuthExceptionMessage(error: FirebaseAuthException): String {
+    val code = error.errorCode
+        .removePrefix("ERROR_")
+        .lowercase()
+        .replace('_', '-')
+    return when (code) {
+        "email-already-in-use" -> "An account already exists for this email."
+        "invalid-email" -> "The email address is not valid."
+        "wrong-password", "invalid-credential", "user-not-found" ->
+            "The email or password is incorrect. If this is a new account, create one first."
+        "operation-not-allowed" ->
+            "This sign-in method is disabled in Firebase. The app owner must enable the Email/Password or Google provider."
+        "network-request-failed" ->
+            "Firebase could not connect. Check your internet connection and try again."
+        "too-many-requests" ->
+            "Firebase temporarily blocked sign-in attempts. Please wait and try again later."
+        "user-disabled" -> "This account has been disabled. The app owner must review it in Firebase."
+        "weak-password" -> "Choose a stronger password."
+        "app-not-authorized", "invalid-api-key" ->
+            "This app is not authorized for the configured Firebase project. The app owner must verify the Firebase Android app configuration."
+        else -> "Firebase sign-in failed ($code). Share this code with the app owner; never share your password or sign-in token."
+    }
+}
