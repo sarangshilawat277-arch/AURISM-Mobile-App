@@ -1,12 +1,12 @@
 # Firebase authentication setup
 
-AURISM currently contains a Firebase email/password repository and an authentication screen, but the repository does not yet include a Firebase project configuration. Google sign-in is intentionally shown as unavailable until its Android OAuth flow is implemented and configured. Do not treat the current authentication UI as production-ready.
+AURISM includes Firebase Authentication dependencies and an email/password repository. The Google Services Gradle plugin is declared and is automatically applied when the app owner supplies the private `app/google-services.json` file; builds without that file remain buildable for CI. Google sign-in is intentionally shown as unavailable until its Android OAuth flow is implemented and configured. Do not treat the current authentication UI as production-ready.
 
 ## Required project configuration
 
 1. An eligible project owner creates or selects the Firebase project and registers the Android app using the exact application ID `com.aurism.app`.
-2. Download the project's `google-services.json` from Firebase Console and place it in `app/google-services.json`. Do not commit this file to a public repository; keep it in a private, access-controlled build environment or local developer setup.
-3. Add the Google Services Gradle plugin using the version currently recommended by the official Firebase Android setup guide, apply it to the app module, and verify that Gradle generates the default Firebase resources.
+2. Download the project's `google-services.json` from Firebase Console and place it in `app/google-services.json`. The repository ignores this exact path; never commit this file to a public repository. Keep it in a private, access-controlled build environment or local developer setup.
+3. The repository declares the Google Services Gradle plugin and applies it automatically when `app/google-services.json` exists. Verify that Gradle generates the default Firebase resources in that configured build.
 4. Enable Email/Password in Firebase Authentication.
 5. Add authorized SHA fingerprints for the Android signing certificates where required by the chosen identity providers.
 6. Run the Android unit tests and assemble a debug APK. Then perform a controlled sign-in, account-creation, sign-out and app-restart test on a test account before calling authentication integrated.
@@ -31,7 +31,7 @@ The current `signInWithGoogle(idToken)` repository method accepts a credential t
 
 ## Current implementation status
 
-- Email/password repository code: present; Firebase project initialization/configuration still required.
+- Firebase Auth SDK and conditional Google Services Gradle plugin wiring: present; private Firebase project configuration still required.
 - Email/password UI: present; blocked safely when Firebase is not configured.
 - Password-reset flow: repository method and email-only UI flow implemented; requires Firebase Email/Password setup and end-to-end delivery testing.
 - Google token exchange method: present.
