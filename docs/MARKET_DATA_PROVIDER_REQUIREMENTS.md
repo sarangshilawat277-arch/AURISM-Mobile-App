@@ -1,8 +1,8 @@
 # AURISM market-data provider requirements
 
-AURISM may display XAUS data only in its explicitly labelled indicative-reference and unverified-preview roles, subject to the provider's published attribution conditions. No production provider is selected for confirmed OHLC history or ICT candle analysis.
+AURISM adopts an XAUS-first, $0/month market-data scope: XAUS is the selected source for an attributed indicative XAU/USD reference quote and unverified visual chart previews. It is not approved as a confirmed-candle source for ICT analysis. The adult app owner must review the provider's current terms and attribution conditions before public distribution.
 
-## Required capabilities
+## Future confirmed-candle provider requirements
 
 - Explicit XAUUSD instrument coverage (not an unrelated gold benchmark or delayed reference price).
 - Clear quote timestamp and documented update frequency.
@@ -40,7 +40,7 @@ A chart renderer and a market-data provider are separate components. Selecting a
 
 ## Current status
 
-No production provider is selected for confirmed OHLC history or ICT candle analysis. The XAUS adapter supplies an indicative reference quote and maps public chart-endpoint OHLC points into explicitly unverified preview candles (`isClosed=false`) for supported intervals. These previews may be rendered, but remain excluded from ICT analysis, historical replay, and confirmed 4H aggregation. Provider-confirmed candle history and ICT analysis must continue to show an unavailable/not-verified state until all checks above are satisfied.
+XAUS is selected as the no-key reference/preview source, not as a confirmed OHLC source. No provider is selected for confirmed OHLC history or ICT candle analysis. The XAUS adapter supplies an indicative reference quote and maps public chart-endpoint OHLC points into explicitly unverified preview candles (`isClosed=false`) for supported intervals. These previews may be rendered, but remain excluded from ICT analysis, historical replay, and confirmed 4H aggregation. Provider-confirmed candle history and ICT analysis must continue to show an unavailable/not-verified state until all checks above are satisfied.
 
 
 ## Current integration foundation
@@ -119,3 +119,17 @@ the candle open or close, nor does it provide a confirmed-close flag in the
 published payload description. Therefore the current adapter maps those records only into AURISM preview candles with `isClosed=false`. The native chart may render them as unverified visual previews, but they are excluded from ICT analysis, replay, and confirmed 4H aggregation. Confirmed OHLC history and provider-backed ICT analysis remain unavailable until XAUS confirms timestamp boundaries and candle finality (or a separately permitted candle source is selected). The 4H aggregator is ready for correctly timestamped, provider-confirmed closed 1H candles, but it is not fed unverified chart data.
 
 This is a real connected reference-price endpoint and an unverified chart-preview source, not a complete live confirmed-candlestick feed. Do not describe the chart preview or ICT candle analysis as confirmed/live.
+
+## XAUS-first product scope (2026-12-25)
+
+The current app is deliberately tailored to what XAUS documents rather than retaining a six-timeframe confirmed-candle promise:
+
+- Primary data product: indicative XAU/USD mid-market reference quote, refreshed approximately every 30 seconds while available.
+- Attribution: a visible, clickable XAUS source link must accompany displayed data. The adult app owner must re-check current provider terms before public distribution.
+- Preview intervals exposed in the app: 1m, 5m, 15m, 30m, 1H and 1D. These are visual context only; every XAUS chart point remains unconfirmed (`isClosed=false`).
+- 4H is not exposed as an available timeframe. Do not aggregate 4H from unconfirmed XAUS points or quote snapshots.
+- ICT candle analysis and historical replay remain unavailable unless a separate source supplies provider-confirmed closed candles with documented timestamp boundaries.
+- Quote snapshots may be displayed as indicative reference data, but must not be described as executable prices, broker quotes, or confirmed OHLC candles.
+- No synthetic prices, interpolated OHLC, inferred candle closure, or fabricated volume may be introduced to make the chart appear complete.
+
+This scope is the current zero-cost product target. The future confirmed-candle provider requirements above remain a separate, optional capability gate rather than a prerequisite for the XAUS reference/preview experience.
